@@ -283,6 +283,29 @@ parameters:
         scanSchema: false
 ```
 
+### Migrations the dump already ran
+
+The dump is read first, then every migration in a scanned directory is applied
+on top of it. `schema:dump` does not delete those files unless you pass
+`--prune`, which removes `database/migrations`.
+
+A dumped migration that is still scanned runs `Schema::create()` again and
+replaces the table the dump already built. Columns the migration parser cannot
+see, including ones added with raw SQL, disappear. Analysis does not read the
+migrations table, so it cannot tell which files the dump already ran.
+
+Keep those files out of the scan. Prune them when you dump:
+
+```bash
+php artisan schema:dump --prune
+```
+
+Or move them under a directory that is not scanned, such as
+`database/migrations/archive/2019`. The migration scan is not recursive, so
+that path is ignored unless [`migrationDirectories`](#migrationdirectories)
+includes a glob for it. Do not add one that covers the archive. New migrations
+stay in `database/migrations` and are applied on top of the dump.
+
 ## `configDirectories`
 
 **default**: `[]`

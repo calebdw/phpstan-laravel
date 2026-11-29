@@ -125,6 +125,15 @@ The `iamcal` and `phpmyadmin` drivers parse MySQL dumps. PostgreSQL plain-text
 dumps require `calebdw/pg-schema-parser`; use `sqlParser: postgres` when a MySQL
 parser is also installed. Custom and directory-format dumps cannot be scanned.
 
+## Columns disappear after a schema dump
+
+A dump is read first, then every scanned migration is applied on top of it. A
+dumped migration left in `database/migrations` runs `Schema::create()` again
+and replaces the table the dump built. Prune the old files with
+`schema:dump --prune`, or move them under a subdirectory the scan does not
+include, such as `database/migrations/archive`. See
+[`scanSchema`](../reference/configuration.md#scanschema).
+
 <!-- links -->
 [identifiers]: https://phpstan.org/user-guide/ignoring-errors#ignoring-by-identifier
 [unmatched]: https://phpstan.org/user-guide/ignoring-errors#reporting-unused-ignores
