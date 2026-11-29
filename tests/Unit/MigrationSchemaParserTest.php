@@ -375,4 +375,42 @@ class MigrationSchemaParserTest extends PHPStanTestCase
         self::assertArrayNotHasKey('', $tables);
         self::assertSame(['id'], array_keys($tables['ghosts']->columns));
     }
+
+    #[Test]
+    public function it_reads_the_columns_of_datetimes(): void
+    {
+        $parser       = self::getContainer()->getService('currentPhpVersionSimpleDirectParser');
+        $schemaParser = new MigrationSchemaParser(
+            $this->modelDatabaseHelper,
+            $this->modelHelper,
+            $this->createReflectionProvider(),
+            self::getContainer()->getByType(InitializerExprTypeResolver::class),
+            self::getContainer()->getByType(SqlSchemaHelper::class),
+        );
+
+        $schemaParser->addStatements($parser->parseString(<<<'PHP'
+            <?php
+
+            use Illuminate\Database\Schema\Blueprint;
+            use Illuminate\Support\Facades\Schema;
+
+            class CreateEventsTable
+            {
+                public function up(): void
+                {
+                    Schema::create('events', function (Blueprint $table) {
+                        $table->datetimes();
+                    });
+                }
+            }
+            PHP));
+
+        $columns = $this->modelDatabaseHelper->connections[$this->defaultConnection]->tables['events']->columns;
+
+        self::assertSame(['created_at', 'updated_at'], array_keys($columns));
+        self::assertSame('string', $columns['created_at']->readableType);
+        self::assertTrue($columns['created_at']->nullable);
+        self::assertSame('string', $columns['updated_at']->readableType);
+        self::assertTrue($columns['updated_at']->nullable);
+    }
 }

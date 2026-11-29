@@ -498,6 +498,7 @@ final class MigrationSchemaParser
 
                     case 'timestamps':
                     case 'timestampstz':
+                    case 'datetimes':
                     case 'nullabletimestamps':
                     case 'nullabletimestampstz':
                         $table->setColumn(new Column('created_at', 'string', true));
