@@ -65,7 +65,8 @@ SQL tables stay on their migration or explicitly selected connection. The
 configured [`sqlParser`](../reference/configuration.md#sqlparser) driver is
 used; `auto` selects the PostgreSQL parser for a `pgsql` connection. Install
 the corresponding optional parser package when using SQL migrations. Dynamic
-SQL expressions and statements the parser cannot understand are not inferred.
+SQL, statements the parser cannot understand, and statements reached when no
+parser is installed are skipped rather than failing analysis.
 
 ## Checking column names
 

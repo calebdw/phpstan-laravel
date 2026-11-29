@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Schema;
 
 use CalebDW\PhpstanLaravel\Schema\Sql\SqlParserFailure;
+use CalebDW\PhpstanLaravel\Schema\Sql\SqlParserNotAvailable;
 use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use CalebDW\PhpstanLaravel\Support\SqlSchemaHelper;
 use Exception;
@@ -293,7 +294,9 @@ final class MigrationSchemaParser
 
         try {
             $tables = $this->sqlSchemaHelper->tables($query->value, $connection->name);
-        } catch (SqlParserFailure) {
+        } catch (SqlParserFailure | SqlParserNotAvailable) {
+            // Schema dumps require a parser and fail without one. Literal SQL
+            // in a migration is optional, so a missing parser is skipped.
             return;
         }
 

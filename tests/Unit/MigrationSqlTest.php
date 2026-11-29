@@ -6,7 +6,10 @@ namespace Tests\Unit;
 
 use CalebDW\PhpstanLaravel\Schema\MigrationSchemaParser;
 use CalebDW\PhpstanLaravel\Schema\Sql\SqlParserManager;
+use CalebDW\PhpstanLaravel\Schema\Type\PostgresDataTypeToPhpTypeConverter;
+use CalebDW\PhpstanLaravel\Schema\Type\SqlDataTypeToPhpTypeConverter;
 use CalebDW\PhpstanLaravel\Support\ContainerHelper;
+use CalebDW\PhpstanLaravel\Support\SqlSchemaHelper;
 use PHPStan\Reflection\InitializerExprTypeResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -125,6 +128,45 @@ class MigrationSqlTest extends PHPStanTestCase
             PHP, SqlParserManager::DRIVER_IAMCAL);
 
         self::assertSame([], $this->modelDatabaseHelper->connections[$this->defaultConnection]->tables);
+    }
+
+    public function testSkipsLiteralSqlWhenNoParserIsInstalled(): void
+    {
+        $parser = self::getContainer()->getService('currentPhpVersionSimpleDirectParser');
+        $schema = new MigrationSchemaParser(
+            $this->modelDatabaseHelper,
+            $this->modelHelper,
+            $this->createReflectionProvider(),
+            self::getContainer()->getByType(InitializerExprTypeResolver::class),
+            new SqlSchemaHelper(
+                new SqlParserManager(SqlParserManager::DRIVER_AUTO, static fn (): bool => false),
+                new SqlDataTypeToPhpTypeConverter(),
+                new PostgresDataTypeToPhpTypeConverter(),
+                self::getContainer()->getByType(ContainerHelper::class),
+            ),
+        );
+
+        $schema->addStatements($parser->parseString(<<<'PHP'
+            <?php
+
+            use Illuminate\Support\Facades\DB;
+            use Illuminate\Support\Facades\Schema;
+
+            class Migration
+            {
+                public function up(): void
+                {
+                    Schema::create('php_rows', fn ($table) => $table->integer('id'));
+                    DB::statement('CREATE TABLE raw_rows (id BIGINT NOT NULL);');
+                    DB::unprepared('CREATE TABLE raw_more (id INTEGER NOT NULL);');
+                }
+            }
+            PHP));
+
+        $tables = $this->modelDatabaseHelper->connections[$this->defaultConnection]->tables;
+
+        self::assertSame(['php_rows'], array_keys($tables));
+        self::assertSame(['id'], array_keys($tables['php_rows']->columns));
     }
 
     private function parse(string $source, string $driver): void

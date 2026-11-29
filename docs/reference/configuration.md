@@ -227,9 +227,11 @@ end up using a different one.
 parser and the PostgreSQL parser are installed, set the driver explicitly
 because the dump does not identify its dialect before parsing.
 
-If you do not use squashed schema dumps at all, you need neither package: the
-parser is only resolved when there is a dump to read. You can also set
-[`scanSchema`](#scanschema) to `false` to skip them entirely.
+Schema dumps are what require a parser. Literal SQL passed to
+`DB::statement()` or `DB::unprepared()` is inferred when a parser is installed
+and skipped when it is not, so a missing parser never fails analysis of a
+migration. Set [`scanSchema`](#scanschema) to `false` to skip dumps entirely;
+that also removes the need for a parser to be installed at all.
 
 ### A note on the GPL-2.0 parser
 
