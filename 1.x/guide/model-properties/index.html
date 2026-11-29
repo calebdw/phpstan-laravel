@@ -1590,7 +1590,8 @@ checks property <em>names</em> passed to methods, catching typos in things like
 configured <a href="../../reference/configuration/#sqlparser"><code>sqlParser</code></a> driver is
 used; <code>auto</code> selects the PostgreSQL parser for a <code>pgsql</code> connection. Install
 the corresponding optional parser package when using SQL migrations. Dynamic
-SQL expressions and statements the parser cannot understand are not inferred.</p>
+SQL, statements the parser cannot understand, and statements reached when no
+parser is installed are skipped rather than failing analysis.</p>
 <h2 id="checking-column-names">Checking column names<a class="headerlink" href="#checking-column-names" title="Permanent link">&para;</a></h2>
 <p>Resolving the columns tells you the <em>type</em> of <code>$user-&gt;email</code>. Turning on
 <code>modelPropertyType</code> also checks the column <em>names</em> you pass to methods, so a
