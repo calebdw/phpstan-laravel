@@ -2332,9 +2332,11 @@ end up using a different one.</p>
 <p><code>auto</code> selects <code>postgres</code> when it is the only installed parser. If both a MySQL
 parser and the PostgreSQL parser are installed, set the driver explicitly
 because the dump does not identify its dialect before parsing.</p>
-<p>If you do not use squashed schema dumps at all, you need neither package: the
-parser is only resolved when there is a dump to read. You can also set
-<a href="#scanschema"><code>scanSchema</code></a> to <code>false</code> to skip them entirely.</p>
+<p>Schema dumps are what require a parser. Literal SQL passed to
+<code>DB::statement()</code> or <code>DB::unprepared()</code> is inferred when a parser is installed
+and skipped when it is not, so a missing parser never fails analysis of a
+migration. Set <a href="#scanschema"><code>scanSchema</code></a> to <code>false</code> to skip dumps entirely;
+that also removes the need for a parser to be installed at all.</p>
 <h3 id="a-note-on-the-gpl-20-parser">A note on the GPL-2.0 parser<a class="headerlink" href="#a-note-on-the-gpl-20-parser" title="Permanent link">&para;</a></h3>
 <p><code>phpmyadmin/sql-parser</code> is GPL-2.0-or-later, which puts people off more than it
 should. It is worth being precise about what that license actually requires.</p>
