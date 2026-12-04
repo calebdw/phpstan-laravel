@@ -70,6 +70,31 @@ row, but still return null when the selected attribute itself is nullable.
 Non-constant column names and raw expressions remain `mixed`. Overrides on
 custom builders or relations retain their declared return types.
 
+## Default models
+
+`BelongsTo`, `HasOne`, `MorphOne`, and `MorphTo` accept an optional third
+template for the relationship result. It defaults to the related model
+or `null`, so existing two-argument annotations remain valid.
+`HasOneThrough` uses its fourth template for the result.
+
+Declare a non-null result when the relationship supplies a default model:
+
+```php
+/** @return BelongsTo<User, $this, User> */
+public function user(): BelongsTo
+{
+    return $this->belongsTo(User::class)->withDefault();
+}
+```
+
+Both `$post->user` and `$post->user()->getResults()` now have type `User`.
+`withDefault()` also updates an existing relation variable's result type.
+Passing `false` or an empty array disables the default and restores the nullable
+result. Unknown booleans and possibly empty arrays remain conservative.
+
+This changes the relationship result, not arbitrary query results:
+`$post->user()->first()` can still return `null`.
+
 ## Pivot accessors
 
 `BelongsToMany` and `MorphToMany` results carry their pivot model, including a

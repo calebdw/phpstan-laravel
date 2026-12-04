@@ -76,6 +76,15 @@ class IntegrationTest extends PHPStanTestCase
             true,
         ];
 
+        yield 'relation-with-default' => [__DIR__ . '/../Type/data/relation-with-default.php'];
+        yield 'relation-with-default-errors' => [
+            __DIR__ . '/data/relation-with-default.php',
+            [
+                17 => ['Method RelationWithDefaultIntegration\Owner::missingDefault() should return Illuminate\Database\Eloquent\Relations\BelongsTo<RelationWithDefaultIntegration\Related, $this(RelationWithDefaultIntegration\Owner), RelationWithDefaultIntegration\Related> but returns Illuminate\Database\Eloquent\Relations\BelongsTo<RelationWithDefaultIntegration\Related, $this(RelationWithDefaultIntegration\Owner), RelationWithDefaultIntegration\Related|null>.'],
+                23 => ['Method RelationWithDefaultIntegration\Owner::disabledDefault() should return Illuminate\Database\Eloquent\Relations\BelongsTo<RelationWithDefaultIntegration\Related, $this(RelationWithDefaultIntegration\Owner), RelationWithDefaultIntegration\Related> but returns Illuminate\Database\Eloquent\Relations\BelongsTo<RelationWithDefaultIntegration\Related, $this(RelationWithDefaultIntegration\Owner), RelationWithDefaultIntegration\Related|null>.'],
+            ],
+        ];
+
         yield 'relation-array-keys' => [
             __DIR__ . '/data/relation-array-keys.php',
             [

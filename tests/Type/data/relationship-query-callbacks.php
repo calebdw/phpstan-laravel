@@ -211,11 +211,11 @@ function eagerRelationships(User $user, string $relation, string $unknown): void
     });
 
     $user->withWhereHas(callback: function ($query) {
-        assertType('Illuminate\Database\Eloquent\Builder<App\Group>|Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User>', $query);
+        assertType('Illuminate\Database\Eloquent\Builder<App\Group>|Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User, App\Group|null>', $query);
     }, relation: 'group');
 
     User::withWhereHas($relation, function (Builder|Relation $query) {
-        assertType('Illuminate\Database\Eloquent\Builder<App\Account>|Illuminate\Database\Eloquent\Builder<App\Group>|Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User>|Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $query);
+        assertType('Illuminate\Database\Eloquent\Builder<App\Account>|Illuminate\Database\Eloquent\Builder<App\Group>|Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User, App\Group|null>|Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $query);
     });
 
     User::withWhereHas($unknown, function (Builder|Relation $query) {
@@ -285,7 +285,7 @@ function directEagerCallbacks(string $unknown): void
     });
 
     User::query()->with(callback: function ($query) {
-        assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User>', $query);
+        assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User, App\Group|null>', $query);
     }, relations: 'group');
 
     User::query()->with($unknown, function (Relation $query) {

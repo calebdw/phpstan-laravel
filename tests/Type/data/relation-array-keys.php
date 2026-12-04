@@ -18,11 +18,11 @@ function test(string $name): void
     eagerUsers([
         'posts',
         'accounts' => fn ($q) => assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $q),
-        'group' => fn ($q) => assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User>', $q),
+        'group' => fn ($q) => assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User, App\Group|null>', $q),
         'posts.comments' => fn ($q) => assertType('Illuminate\Database\Eloquent\Relations\MorphMany<App\Comment, App\Post>', $q),
     ]);
 
     eagerUsers([
-        $name => fn ($q) => assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User>|Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $q),
+        $name => fn ($q) => assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Group, App\User, App\Group|null>|Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $q),
     ]);
 }

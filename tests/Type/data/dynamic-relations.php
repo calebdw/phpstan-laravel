@@ -14,11 +14,11 @@ function registered(User $user, ChildUser $child, User|Team $models, DynamicRela
 {
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->registeredAccounts());
     assertType('App\AccountCollection<int, App\Account>', $user->registeredAccounts);
-    assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Address, App\User>', $user->registeredAddress());
+    assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Address, App\User, App\Address|null>', $user->registeredAddress());
     assertType('App\Address|null', $user->registeredAddress);
     assertType('int<0, max>', $user->registered_accounts_count);
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\ChildUser>', $child->registeredAccounts());
-    assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Post, App\ChildUser>', $child->registeredAddress());
+    assertType('Illuminate\Database\Eloquent\Relations\BelongsTo<App\Post, App\ChildUser, App\Post|null>', $child->registeredAddress());
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Post, App\ChildUser>', $child->registeredChildOnly());
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\DynamicRelationModel>', $collision->latest());
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Post, App\DynamicRelationModel>', $collision->registeredNative());
