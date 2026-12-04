@@ -143,6 +143,26 @@ none resolve, the type falls back to `Relation<Model, Model>` with the original
 model as the declaring model. Generic model and relationship name templates
 resolve once their types are known.
 
+PHPStan 2.4 array-key templates can resolve a callback from its individual
+key without sharing one relationship-name template across the array:
+
+```php
+/** @param array<TKey of array-key, (\Closure(relation-of<\App\User, TKey>): mixed)|string> $relations */
+function eagerUsers(array $relations): void
+{
+}
+
+eagerUsers([
+    'accounts' => fn ($query) => $query->where('active', true),
+    'group' => fn ($query) => $query->withTrashed(),
+]);
+```
+
+Each callback receives its key's relationship type. Integer list entries
+are supported, and a key that may name several relationships produces a
+union of their relationship types. A callback explicitly typed for a different
+relationship is rejected.
+
 ## eager-load-of
 
 The `eager-load-of<Model, TRelations>` type is the `with()` argument with each

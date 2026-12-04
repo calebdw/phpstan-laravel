@@ -12,9 +12,12 @@ use PHPStan\PhpDoc\TypeNodeResolver;
 use PHPStan\PhpDoc\TypeNodeResolverExtension;
 use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
+use PHPStan\Type\IntegerType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 
 use function count;
 
@@ -45,7 +48,11 @@ final class RelationOfTypeNodeResolverExtension implements TypeNodeResolverExten
 
         $relationNames = $this->typeNodeResolver->resolve($typeNode->genericTypes[1], $nameScope);
 
-        if (! $relationNames->isString()->yes() || $relationNames instanceof NeverType) {
+        if (
+            $relationNames instanceof NeverType
+            || $relationNames->isString()->no()
+            || ! TypeCombinator::union(new IntegerType(), new StringType())->isSuperTypeOf($relationNames)->yes()
+        ) {
             return null;
         }
 

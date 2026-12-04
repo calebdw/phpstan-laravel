@@ -32,6 +32,13 @@ class IntegrationTest extends PHPStanTestCase
         ];
 
         yield [__DIR__ . '/data/http-client-multipart.php'];
+        yield 'relation-array-keys' => [
+            __DIR__ . '/data/relation-array-keys.php',
+            [
+                16 => ['Parameter #1 $relations of function RelationArrayKeysIntegration\eagerUsers expects array<TKey of (int|string), (Closure(relation-of<App\User, TKey>): mixed)|string>, array{accounts: Closure(Illuminate\Database\Eloquent\Relations\BelongsTo): void, group: Closure(Illuminate\Database\Eloquent\Relations\HasMany): void} given.'],
+            ],
+        ];
+
         yield 'eloquent-where' => [
             __DIR__ . '/data/eloquent-where.php',
             [
