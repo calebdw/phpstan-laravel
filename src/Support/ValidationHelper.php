@@ -519,7 +519,7 @@ final class ValidationHelper
 
             $type       = $scope?->getType($rule) ?? $this->unscopedRuleType($root, $class);
             $strippable = $strippable || $this->castsToArray($rule, $type, $class, $scope);
-            $opaque     = $opaque || ! $this->isLaravelRule($type);
+            $opaque     = $opaque || $this->isOpaqueRule($type);
 
             if ($values !== [] || ! $this->isFileRule($type)) {
                 continue;
@@ -616,19 +616,6 @@ final class ValidationHelper
      */
     private function isRuleBuilder(Type $type): bool
     {
-        return $this->isLaravelRule($type) && ! in_array(ArrayRule::class, $type->getObjectClassNames(), true);
-    }
-
-    /**
-     * Whether the rule is one of Laravel's own rule objects, whose value type
-     * the other rules of the field already describe.
-     */
-    private function isLaravelRule(Type|null $type): bool
-    {
-        if ($type === null) {
-            return false;
-        }
-
         $names = $type->getObjectClassNames();
 
         if ($names === []) {
@@ -636,12 +623,32 @@ final class ValidationHelper
         }
 
         foreach ($names as $name) {
-            if (! str_starts_with($name, 'Illuminate\\Validation\\Rules\\')) {
+            if ($name === ArrayRule::class || ! str_starts_with($name, 'Illuminate\\Validation\\Rules\\')) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Whether the rule is an object from outside Laravel's validation
+     * namespace, such as an application's own `ValidationRule`. The parser
+     * cannot read it, so it may accept any value.
+     */
+    private function isOpaqueRule(Type|null $type): bool
+    {
+        if ($type === null) {
+            return false;
+        }
+
+        foreach ($type->getObjectClassNames() as $name) {
+            if (! str_starts_with($name, 'Illuminate\\Validation\\')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
