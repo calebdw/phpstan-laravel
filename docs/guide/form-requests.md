@@ -7,6 +7,10 @@ strings, `Rule::enum()` / `new Enum()`, `Rule::in()` / `in:`, the `File`,
 read from its first call. Closures, `Rule::when()`, and `$this->…` in the
 array are skipped.
 
+Any other rule object, such as your own `ValidationRule`, can accept any
+value, so its field is `mixed` unless a type rule such as `string`,
+`integer` or `array` constrains it.
+
 Validation does not cast. `validated()` and `$request->title` are the values
 as they arrived (forms are strings; JSON may already be `int`/`bool`). Use
 `integer()`, `boolean()`, and `enum()` when you want a cast.

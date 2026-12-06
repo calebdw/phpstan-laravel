@@ -101,7 +101,8 @@ use function strtolower;
  *     max: int|null,
  *     in: list<Type>,
  *     strippable: bool,
- *     strict: bool
+ *     strict: bool,
+ *     opaque: bool
  * }
  * @phpstan-type Group array{type: Type, kept: bool, keepsParent: bool}
  * @phpstan-type Shape array{type: Type, anyKept: bool, allKeepParent: bool}
@@ -443,6 +444,7 @@ final class ValidationHelper
         $in         = [];
         $strippable = false;
         $strict     = false;
+        $opaque     = false;
 
         foreach ($rules as $rule) {
             if ($rule instanceof String_) {
@@ -517,6 +519,7 @@ final class ValidationHelper
 
             $type       = $scope?->getType($rule) ?? $this->unscopedRuleType($root, $class);
             $strippable = $strippable || $this->castsToArray($rule, $type, $class, $scope);
+            $opaque     = $opaque || ! $this->isLaravelRule($type);
 
             if ($values !== [] || ! $this->isFileRule($type)) {
                 continue;
@@ -533,6 +536,7 @@ final class ValidationHelper
             'in' => $in,
             'strippable' => $strippable,
             'strict' => $strict,
+            'opaque' => $opaque,
         ];
     }
 
@@ -612,6 +616,19 @@ final class ValidationHelper
      */
     private function isRuleBuilder(Type $type): bool
     {
+        return $this->isLaravelRule($type) && ! in_array(ArrayRule::class, $type->getObjectClassNames(), true);
+    }
+
+    /**
+     * Whether the rule is one of Laravel's own rule objects, whose value type
+     * the other rules of the field already describe.
+     */
+    private function isLaravelRule(Type|null $type): bool
+    {
+        if ($type === null) {
+            return false;
+        }
+
         $names = $type->getObjectClassNames();
 
         if ($names === []) {
@@ -619,7 +636,7 @@ final class ValidationHelper
         }
 
         foreach ($names as $name) {
-            if ($name === ArrayRule::class || ! str_starts_with($name, 'Illuminate\\Validation\\Rules\\')) {
+            if (! str_starts_with($name, 'Illuminate\\Validation\\Rules\\')) {
                 return false;
             }
         }
@@ -885,6 +902,11 @@ final class ValidationHelper
                 TypeCombinator::union(new IntegerType(), new StringType()),
                 new MixedType(),
             );
+        }
+
+        // A rule object the parser cannot read may accept any value.
+        if ($tokens['opaque'] && ! in_array('string', $names, true)) {
+            return new MixedType();
         }
 
         return new StringType();
