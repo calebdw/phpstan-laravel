@@ -294,6 +294,8 @@ final class ConfigParser
             $keyTypes   = $array->getKeyTypes();
             $valueTypes = $array->getValueTypes();
 
+            $builder->makeKeyOrderKnown();
+
             if (count($keyTypes) > ConstantArrayTypeBuilder::ARRAY_COUNT_LIMIT) {
                 $builder->degradeToGeneralArray(true);
             }
