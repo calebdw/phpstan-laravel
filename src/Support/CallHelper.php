@@ -21,6 +21,7 @@ use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 
 use function array_intersect;
 use function array_values;
@@ -148,7 +149,7 @@ final class CallHelper
                 ? $scope->resolveTypeByName($node->class)
                 : $scope->getType($node->class);
 
-            return $type->getObjectTypeOrClassStringObjectType();
+            return TypeCombinator::removeNull($type)->getObjectTypeOrClassStringObjectType();
         }
 
         return $scope->getType($node->var);
