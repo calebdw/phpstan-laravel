@@ -90,6 +90,11 @@ function test(?int $foo): void {
     assertType('*ERROR*', Post::factory()->trashed());
 }
 
+function testNullableReceiver(?User $user, User|Post|null $model): void {
+    assertType('Database\Factories\UserFactory|null', $user?->replicate()::factory());
+    assertType('Database\Factories\Post\PostFactory|Database\Factories\UserFactory|null', $model?->replicate()::factory());
+}
+
 class Comment extends Model
 {
     use HasFactory;
