@@ -1,0 +1,3 @@
+includes:
+    - config-directories.neon
+    - phar://%rootDir%/phpstan.phar/conf/bleedingEdge.neon

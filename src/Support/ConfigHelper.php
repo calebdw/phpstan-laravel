@@ -323,6 +323,7 @@ final class ConfigHelper
             is_string($value) => $constant ? new ConstantStringType($value) : new StringType(),
             is_array($value) => (function () use ($value) {
                 $arrayBuilder = ConstantArrayTypeBuilder::createEmpty();
+                $arrayBuilder->makeKeyOrderKnown();
 
                 if (count($value) > ConstantArrayTypeBuilder::ARRAY_COUNT_LIMIT) {
                     $arrayBuilder->degradeToGeneralArray(true);
