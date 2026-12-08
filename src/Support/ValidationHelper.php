@@ -101,7 +101,8 @@ use function strtolower;
  *     max: int|null,
  *     in: list<Type>,
  *     strippable: bool,
- *     strict: bool
+ *     strict: bool,
+ *     opaque: bool
  * }
  * @phpstan-type Group array{type: Type, kept: bool, keepsParent: bool}
  * @phpstan-type Shape array{type: Type, anyKept: bool, allKeepParent: bool}
@@ -443,6 +444,7 @@ final class ValidationHelper
         $in         = [];
         $strippable = false;
         $strict     = false;
+        $opaque     = false;
 
         foreach ($rules as $rule) {
             if ($rule instanceof String_) {
@@ -517,6 +519,7 @@ final class ValidationHelper
 
             $type       = $scope?->getType($rule) ?? $this->unscopedRuleType($root, $class);
             $strippable = $strippable || $this->castsToArray($rule, $type, $class, $scope);
+            $opaque     = $opaque || $this->isOpaqueRule($type);
 
             if ($values !== [] || ! $this->isFileRule($type)) {
                 continue;
@@ -533,6 +536,7 @@ final class ValidationHelper
             'in' => $in,
             'strippable' => $strippable,
             'strict' => $strict,
+            'opaque' => $opaque,
         ];
     }
 
@@ -625,6 +629,26 @@ final class ValidationHelper
         }
 
         return true;
+    }
+
+    /**
+     * Whether the rule is an object from outside Laravel's validation
+     * namespace, such as an application's own `ValidationRule`. The parser
+     * cannot read it, so it may accept any value.
+     */
+    private function isOpaqueRule(Type|null $type): bool
+    {
+        if ($type === null) {
+            return false;
+        }
+
+        foreach ($type->getObjectClassNames() as $name) {
+            if (! str_starts_with($name, 'Illuminate\\Validation\\')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -885,6 +909,11 @@ final class ValidationHelper
                 TypeCombinator::union(new IntegerType(), new StringType()),
                 new MixedType(),
             );
+        }
+
+        // A rule object the parser cannot read may accept any value.
+        if ($tokens['opaque'] && ! in_array('string', $names, true)) {
+            return new MixedType();
         }
 
         return new StringType();
