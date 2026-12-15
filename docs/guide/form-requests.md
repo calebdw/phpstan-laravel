@@ -7,9 +7,12 @@ strings, `Rule::enum()` / `new Enum()`, `Rule::in()` / `in:`, the `File`,
 read from its first call. Closures, `Rule::when()`, and `$this->…` in the
 array are skipped.
 
-Any other rule object, such as your own `ValidationRule`, can accept any
-value, so its field is `mixed` unless a type rule such as `string`,
-`integer` or `array` constrains it.
+Fields without a recognized type constraint are `mixed`, including fields
+with only `required`, `exists`, `max`, custom rule objects, closures or
+rules built at runtime. Add a type rule such as `string`, `integer` or
+`array` to constrain the value. String-only rules such as `alpha`, `ascii`,
+`lowercase`, `uppercase`, `hex_color`, `timezone`, `url`, `uuid` and `ulid`
+also establish a string type. Key presence is inferred separately.
 
 Validation does not cast. `validated()` and `$request->title` are the values
 as they arrived (forms are strings; JSON may already be `int`/`bool`). Use
