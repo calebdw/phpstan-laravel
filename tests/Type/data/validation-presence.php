@@ -66,7 +66,7 @@ function testKeptThroughChildren(): void
         'notes' => 'required|array',
         'notes.title' => 'exclude_if:draft,1|string',
     ]);
-    assertType('array{draft?: int|numeric-string, m: array<int|string, array<int|string, int|numeric-string>>, a: array<int|string, array{b?: array<int|string, array{c: string}>}>, info: array{title?: string}, r: array<int|string, string>, p: array<int|string, array{id?: int|numeric-string}>, notes?: array{title?: string}}', $kept->validated());
+    assertType('array{draft?: int|numeric-string, m: array<int|string, array<int|string, int|numeric-string>>, a: array<int|string, array{b?: array<int|string, array{c: mixed}>}>, info: array{title?: string}, r: array<int|string, string>, p: array<int|string, array{id?: int|numeric-string}>, notes?: array{title?: string}}', $kept->validated());
 }
 
 function testPresenceRules(bool $flag): void
@@ -102,7 +102,7 @@ function testPresenceRequest(PresenceRequest $request): void
 
 function testFormRequest(OptionalRequest $optional, RequiredRequest $required, KeptRequest $kept): void
 {
-    assertType('array{draft?: int|numeric-string, m: array<int|string, array<int|string, int|numeric-string>>, a: array<int|string, array{b?: array<int|string, array{c: string}>}>, info: array{title?: string}, r: array<int|string, string>, p: array<int|string, array{id?: int|numeric-string}>, notes?: array{title?: string}}', $kept->validated());
+    assertType('array{draft?: int|numeric-string, m: array<int|string, array<int|string, int|numeric-string>>, a: array<int|string, array{b?: array<int|string, array{c: mixed}>}>, info: array{title?: string}, r: array<int|string, string>, p: array<int|string, array{id?: int|numeric-string}>, notes?: array{title?: string}}', $kept->validated());
     assertType('array{tasks?: array<int|string, array{name: string}>, info?: array{status?: string|null}, a?: array{b?: array{c?: string}}, groups?: array<int|string, array{name?: string}>, settings?: array{theme?: string}, draft?: int|numeric-string, title?: string, editor?: array{name: string}}', $optional->validated());
     assertType('array{author: array{name: string}, tags: array<int|string, string>, items: array<int|string, array{id: int|numeric-string}>, meta: array{a?: string}, rows: array<int|string, array{id?: int|numeric-string}>}', $required->validated());
 }

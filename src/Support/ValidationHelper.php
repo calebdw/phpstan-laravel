@@ -887,7 +887,11 @@ final class ValidationHelper
             );
         }
 
-        return new StringType();
+        if (array_intersect($names, ['string', 'ascii', 'alpha', 'lowercase', 'uppercase', 'hex_color', 'timezone', 'url', 'uuid', 'ulid']) !== []) {
+            return new StringType();
+        }
+
+        return new MixedType();
     }
 
     /** @param Tokens $tokens */

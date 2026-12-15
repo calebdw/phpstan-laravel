@@ -52,7 +52,7 @@ function testValidator(bool $flag): void
     assertType('Illuminate\Http\UploadedFile', $validated['extensions']);
     assertType('Illuminate\Http\UploadedFile', $validated['dimensions']);
     assertType("'draft'|'published'", $validated['status']);
-    assertType('string', $validated['exists']);
+    assertType('mixed', $validated['exists']);
     assertType('Illuminate\Http\UploadedFile|string', $validated['either']);
 
     $nested = Validator::make([], [
@@ -77,7 +77,7 @@ function testFormRequest(UploadRequest $request): void
     assertType('Illuminate\Http\UploadedFile', $request->extensions);
     assertType('Illuminate\Http\UploadedFile', $request->dimensions);
     assertType("'draft'|'published'", $request->status);
-    assertType('string', $request->exists);
+    assertType('mixed', $request->exists);
     assertType('Illuminate\Http\UploadedFile|string', $request->either);
 }
 
