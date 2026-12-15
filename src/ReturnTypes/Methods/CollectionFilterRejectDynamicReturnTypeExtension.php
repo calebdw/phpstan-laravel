@@ -79,8 +79,8 @@ final class CollectionFilterRejectDynamicReturnTypeExtension implements DynamicM
 
     private function filterType(Type $calledOnType, MethodCall $methodCall, Scope $scope, string $methodName): Type|null
     {
-        $keyType   = $calledOnType->getTemplateType(Enumerable::class, 'TKey');
-        $valueType = $calledOnType->getTemplateType(Enumerable::class, 'TValue');
+        $keyType   = $this->templateType($calledOnType, 'TKey');
+        $valueType = $this->templateType($calledOnType, 'TValue');
 
         assert(in_array($methodName, self::SUPPORTED_METHOD_NAMES), 'proven in isMethodSupported');
 
@@ -135,5 +135,26 @@ final class CollectionFilterRejectDynamicReturnTypeExtension implements DynamicM
         }
 
         return $this->collectionHelper->of($calledOnType, $keyType, $valueType);
+    }
+
+    /**
+     * Type::getTemplateType() resolves an argument that PHPStan still infers from its usages (bleeding edge),
+     * so the filtered collection would no longer widen to a declared type. The template map keeps it.
+     */
+    private function templateType(Type $calledOnType, string $name): Type
+    {
+        $types = [];
+
+        foreach ($calledOnType->getObjectClassReflections() as $class) {
+            $type = $class->getAncestorWithClassName(Enumerable::class)?->getActiveTemplateTypeMap()->getType($name);
+
+            if ($type === null) {
+                continue;
+            }
+
+            $types[] = $type;
+        }
+
+        return $types === [] ? $calledOnType->getTemplateType(Enumerable::class, $name) : TypeCombinator::intersect(...$types);
     }
 }
