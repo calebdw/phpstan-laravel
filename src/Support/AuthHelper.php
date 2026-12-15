@@ -6,7 +6,6 @@ namespace CalebDW\PhpstanLaravel\Support;
 
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Contracts\Auth\Guard;
-use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Support\Str;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
@@ -39,22 +38,17 @@ final class AuthHelper
     /** @var array<string, list<string>> */
     private array $models = [];
 
-    private string|false|null $defaultGuard = false;
-
     /** @var list<string>|false */
     private array|false $configuredGuards = false;
 
-    private Type $defaultGuardType;
+    private Type $fallbackGuardType;
 
     public function __construct(
         private ReflectionProvider $reflectionProvider,
         private ContainerHelper $containerHelper,
         private TypeHelper $typeHelper,
     ) {
-        $this->defaultGuardType = TypeCombinator::intersect(
-            new ObjectType(Guard::class),
-            new ObjectType(StatefulGuard::class),
-        );
+        $this->fallbackGuardType = new ObjectType(Guard::class);
     }
 
     public function getGuardTypeFromArg(Arg|null $arg, Scope $scope): Type
@@ -63,11 +57,15 @@ final class AuthHelper
             return $this->getGuardType();
         }
 
-        $type   = $scope->getType($arg->value);
+        return $this->getGuardTypeFromType($scope->getType($arg->value));
+    }
+
+    public function getGuardTypeFromType(Type $type): Type
+    {
         $guards = $this->typeHelper->constantStrings($type);
 
         if ($guards === []) {
-            return $type->isNull()->yes() ? $this->getGuardType() : $this->defaultGuardType;
+            return $this->getGuardType();
         }
 
         $types = array_map(fn ($g) => $this->getGuardType($g), $guards);
@@ -106,36 +104,22 @@ final class AuthHelper
         $type   = $scope->getType($arg->value);
         $guards = $this->typeHelper->constantStrings($type);
 
-        if ($guards === []) {
-            if (! $type->isNull()->yes()) {
-                return null;
-            }
-
-            $default = $this->getDefaultGuard();
-
-            return $default === null ? null : [$default];
-        }
-
-        if (! $type->isNull()->no()) {
-            $default = $this->getDefaultGuard();
-
-            if ($default === null) {
-                return null;
-            }
-
-            $guards[] = $default;
+        if ($guards === [] || ! $type->isNull()->no()) {
+            return null;
         }
 
         return array_values(array_unique($guards));
     }
 
     /**
-     * Returns the type of the given guard, null being the default guard.
+     * Returns the type of the given guards, null covering every configured guard.
      *
      * @param list<string>|string|null $guards
      */
     public function getGuardType(array|string|null $guards = null): Type
     {
+        $guards ??= $this->getConfiguredGuards();
+
         if (! is_array($guards)) {
             return $this->getSingleGuardType($guards);
         }
@@ -146,7 +130,7 @@ final class AuthHelper
             $types[] = $this->getSingleGuardType($guard);
         }
 
-        return $types === [] ? $this->defaultGuardType : TypeCombinator::union(...$types);
+        return $types === [] ? $this->fallbackGuardType : TypeCombinator::union(...$types);
     }
 
     /**
@@ -208,7 +192,7 @@ final class AuthHelper
      * knows what an application really gets back - including a guard that
      * decorates or replaces a framework one.
      */
-    private function getResolvedGuardType(string|null $guard): Type|null
+    private function getResolvedGuardType(string $guard): Type|null
     {
         $manager = $this->containerHelper->resolve(Factory::class);
 
@@ -234,18 +218,12 @@ final class AuthHelper
      * method, which still covers the framework's own drivers when the guard
      * itself cannot be instantiated.
      */
-    private function getCreatorReturnType(string|null $guard): Type|null
+    private function getCreatorReturnType(string $guard): Type|null
     {
         $config  = $this->containerHelper->getConfigRepository();
         $manager = $this->containerHelper->resolve(Factory::class);
 
         if ($config === null || ! is_object($manager) || ! $this->reflectionProvider->hasClass($manager::class)) {
-            return null;
-        }
-
-        $guard ??= $this->getDefaultGuard();
-
-        if (! is_string($guard)) {
             return null;
         }
 
@@ -272,13 +250,11 @@ final class AuthHelper
         return $type->getObjectClassNames() === [] ? null : $type;
     }
 
-    private function getSingleGuardType(string|null $guard): Type
+    private function getSingleGuardType(string $guard): Type
     {
-        $key = $guard ?? '';
-
-        return $this->guardTypes[$key] ??= $this->getResolvedGuardType($guard)
+        return $this->guardTypes[$guard] ??= $this->getResolvedGuardType($guard)
             ?? $this->getCreatorReturnType($guard)
-            ?? $this->defaultGuardType;
+            ?? $this->fallbackGuardType;
     }
 
     /** @return list<string> */
@@ -308,16 +284,5 @@ final class AuthHelper
         $guards = $this->containerHelper->getConfigRepository()?->get('auth.guards');
 
         return $this->configuredGuards = is_array($guards) ? array_keys($guards) : [];
-    }
-
-    private function getDefaultGuard(): string|null
-    {
-        if ($this->defaultGuard !== false) {
-            return $this->defaultGuard;
-        }
-
-        $guard = $this->containerHelper->getConfigRepository()?->get('auth.defaults.guard');
-
-        return $this->defaultGuard = is_string($guard) ? $guard : null;
     }
 }

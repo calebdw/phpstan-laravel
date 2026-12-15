@@ -13,6 +13,7 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Type\DynamicFunctionReturnTypeExtension;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 
 #[AutowiredService]
 final class AuthExtension implements DynamicFunctionReturnTypeExtension
@@ -28,10 +29,22 @@ final class AuthExtension implements DynamicFunctionReturnTypeExtension
 
     public function getTypeFromFunctionCall(FunctionReflection $functionReflection, FuncCall $functionCall, Scope $scope): Type
     {
-        if ($functionCall->getArgs() === []) {
+        $arg = $functionCall->getArg('guard', 0);
+
+        if ($arg === null) {
             return $this->containerHelper->getType(Factory::class);
         }
 
-        return $this->authHelper->getGuardTypeFromArg($functionCall->getArg('guard', 0), $scope);
+        $type = $scope->getType($arg->value);
+
+        if ($type->isNull()->yes()) {
+            return $this->containerHelper->getType(Factory::class);
+        }
+
+        $guardType = $this->authHelper->getGuardTypeFromType(TypeCombinator::removeNull($type));
+
+        return $type->isNull()->no()
+            ? $guardType
+            : TypeCombinator::union($guardType, $this->containerHelper->getType(Factory::class));
     }
 }

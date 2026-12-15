@@ -27,17 +27,17 @@ function test(?int $value = 0, int|\Closure $intOrClosure = 0, int|\Closure $int
     assertType('Illuminate\Auth\AuthManager', resolve('auth'));
 
     assertType('Illuminate\Auth\AuthManager', auth());
-    assertType('Illuminate\Auth\SessionGuard', auth()->guard());
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', auth()->guard());
     assertType('Illuminate\Auth\SessionGuard', auth()->guard('web'));
     assertType('Illuminate\Auth\SessionGuard', auth()->guard('admin'));
     assertType('Illuminate\Auth\TokenGuard', auth()->guard('api'));
     assertType('App\CustomGuard', auth()->guard('custom'));
-    assertType('Illuminate\Contracts\Auth\StatefulGuard', auth()->guard('unknown'));
+    assertType('Illuminate\Contracts\Auth\Guard', auth()->guard('unknown'));
     assertType('Illuminate\Auth\SessionGuard', auth('web'));
     assertType('Illuminate\Auth\SessionGuard', auth('admin'));
     assertType('Illuminate\Auth\TokenGuard', auth('api'));
     assertType('App\CustomGuard', auth('custom'));
-    assertType('Illuminate\Contracts\Auth\StatefulGuard', auth('unknown'));
+    assertType('Illuminate\Contracts\Auth\Guard', auth('unknown'));
     assertType('App\Admin|App\User|null', auth()->user());
     assertType('App\Admin|App\User', auth()->authenticate());
     assertType('bool', auth()->check());

@@ -7,6 +7,7 @@ use App\User;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Auth\TokenGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Support\Facades\Auth;
 
@@ -18,16 +19,16 @@ function test(User $user): void
     assertType('App\Admin|App\User', Auth::authenticate());
     assertType('bool', Auth::check());
     assertType('int|string|null', Auth::id());
-    assertType('null', Auth::guard()->logout());
-    assertType('null', Auth::guard()->login($user));
+    assertType('null', Auth::guard('web')->logout());
+    assertType('null', Auth::guard('web')->login($user));
 
-    assertType(SessionGuard::class, Auth::guard());
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', Auth::guard());
     assertType(SessionGuard::class, Auth::guard('web'));
     assertType(SessionGuard::class, Auth::guard('admin'));
     assertType(TokenGuard::class, Auth::guard('api'));
     assertType(CustomGuard::class, Auth::guard('custom'));
-    assertType(StatefulGuard::class, Auth::guard('unknown'));
-    assertType(StatefulGuard::class, Auth::guard($user->name));
+    assertType(Guard::class, Auth::guard('unknown'));
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', Auth::guard($user->name));
 
     assertType('App\User|null', Auth::guard('web')->user());
     assertType('App\User', Auth::guard('web')->authenticate());
@@ -49,4 +50,40 @@ function testGuardUnion(string $guard): void
 {
     assertType('App\CustomGuard|Illuminate\Auth\TokenGuard', Auth::guard($guard));
     assertType('App\User|null', Auth::guard($guard)->user());
+}
+
+function testUnnamedGuards(): void
+{
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', Auth::guard(null));
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', auth()->guard());
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', auth()->guard(name: null));
+    assertType('App\Admin|App\User|null', Auth::guard(null)->user());
+    assertType('App\Admin|App\User', auth()->guard(null)->authenticate());
+    assertType('Illuminate\Auth\AuthManager', auth(null));
+    assertType('Illuminate\Auth\AuthManager', auth(guard: null));
+
+    $guard = auth()->guard();
+    assertType('bool', $guard instanceof StatefulGuard);
+
+    if ($guard instanceof StatefulGuard) {
+        assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|(Illuminate\Auth\TokenGuard&Illuminate\Contracts\Auth\StatefulGuard)', $guard);
+        assertType('null', $guard->logout());
+    }
+}
+
+/** @param 'api'|null $guard */
+function testNullableGuard(string|null $guard): void
+{
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', Auth::guard($guard));
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', auth()->guard($guard));
+    assertType('App\Admin|App\User|null', Auth::guard($guard)->user());
+    assertType('App\Admin|App\User', auth()->guard($guard)->authenticate());
+    assertType('Illuminate\Auth\AuthManager|Illuminate\Auth\TokenGuard', auth($guard));
+}
+
+function testDynamicGuard(string $guard): void
+{
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', Auth::guard($guard));
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', auth($guard));
+    assertType('App\Admin|App\User|null', Auth::guard($guard)->user());
 }

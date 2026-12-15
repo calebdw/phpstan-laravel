@@ -32,6 +32,15 @@ class IntegrationTest extends PHPStanTestCase
         ];
 
         yield [__DIR__ . '/data/http-client-multipart.php'];
+        yield 'auth-guards' => [
+            __DIR__ . '/data/auth-guards.php',
+            [
+                32 => ['Call to an undefined method App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard::login().'],
+                33 => ['Call to an undefined method App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard::logout().'],
+            ],
+            true,
+        ];
+
         yield 'scout-builder' => [
             __DIR__ . '/data/scout-builder.php',
             [
