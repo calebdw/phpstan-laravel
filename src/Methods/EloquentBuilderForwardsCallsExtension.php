@@ -6,11 +6,13 @@ namespace CalebDW\PhpstanLaravel\Methods;
 
 use CalebDW\PhpstanLaravel\Reflection\EloquentBuilderMethodReflection;
 use CalebDW\PhpstanLaravel\Reflection\MacroMethodReflection;
+use CalebDW\PhpstanLaravel\Reflection\SimpleParameterReflection;
 use CalebDW\PhpstanLaravel\Support\BuilderHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Laravel\Scout\Searchable;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
@@ -19,7 +21,10 @@ use PHPStan\Reflection\MethodsClassReflectionExtension;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Generic\TemplateObjectType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\NullType;
 use PHPStan\Type\ThisType;
+use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\VoidType;
 
 use function assert;
 use function in_array;
@@ -32,6 +37,9 @@ final class EloquentBuilderForwardsCallsExtension implements MethodsClassReflect
 
     /** @var list<string> */
     private array $softDeletesMethods = ['withTrashed', 'onlyTrashed', 'withoutTrashed', 'restore', 'createOrRestore', 'restoreOrCreate'];
+
+    /** @var list<string> */
+    private array $searchableMethods = ['searchable', 'unsearchable'];
 
     public function __construct(
         private BuilderHelper $builderHelper,
@@ -74,36 +82,49 @@ final class EloquentBuilderForwardsCallsExtension implements MethodsClassReflect
         $ref = $this->builderHelper->searchOnEloquentBuilder($classReflection, $methodName, $modelType);
 
         if ($ref === null) {
+            // Special case for Laravel Scout's `Searchable` trait
+            if (
+                in_array($methodName, $this->searchableMethods, true)
+                && $this->typeHelper->usesTrait($modelType, Searchable::class, all: true)
+            ) {
+                return new EloquentBuilderMethodReflection(
+                    $methodName,
+                    $classReflection,
+                    [new SimpleParameterReflection('chunk', TypeCombinator::addNull(new IntegerType()), true, defaultValue: new NullType())],
+                    new VoidType(),
+                );
+            }
+
             // Special case for `SoftDeletes` trait
             if (
-                ! in_array($methodName, $this->softDeletesMethods, true)
-                || ! $this->typeHelper->usesTrait($modelType, SoftDeletes::class)
+                in_array($methodName, $this->softDeletesMethods, true)
+                && $this->typeHelper->usesTrait($modelType, SoftDeletes::class)
             ) {
-                return false;
+                $ref            = $this->reflectionProvider->getClass(SoftDeletes::class)->getMethod($methodName, new OutOfClassScope());
+                $declaringClass = $classReflection;
+
+                if ($methodName === 'restore') {
+                    $returnType = new IntegerType();
+                } elseif ($methodName === 'restoreOrCreate' || $methodName === 'createOrRestore') {
+                    $creationMethod = $methodName === 'restoreOrCreate' ? 'firstOrCreate' : 'createOrFirst';
+                    $creation       = $classReflection->getNativeMethod($creationMethod);
+                    $declaringClass = $creation->getDeclaringClass();
+                    $returnType     = $creation->getResolvedPhpDoc()?->getReturnTag()?->getType()
+                        ?? $creation->getVariants()[0]->getReturnType();
+                } else {
+                    $returnType = new ThisType($classReflection);
+                }
+
+                return new EloquentBuilderMethodReflection(
+                    $methodName,
+                    $declaringClass,
+                    $ref->getVariants()[0]->getParameters(),
+                    $returnType,
+                    $ref->getVariants()[0]->isVariadic(),
+                );
             }
 
-            $ref            = $this->reflectionProvider->getClass(SoftDeletes::class)->getMethod($methodName, new OutOfClassScope());
-            $declaringClass = $classReflection;
-
-            if ($methodName === 'restore') {
-                $returnType = new IntegerType();
-            } elseif ($methodName === 'restoreOrCreate' || $methodName === 'createOrRestore') {
-                $creationMethod = $methodName === 'restoreOrCreate' ? 'firstOrCreate' : 'createOrFirst';
-                $creation       = $classReflection->getNativeMethod($creationMethod);
-                $declaringClass = $creation->getDeclaringClass();
-                $returnType     = $creation->getResolvedPhpDoc()?->getReturnTag()?->getType()
-                    ?? $creation->getVariants()[0]->getReturnType();
-            } else {
-                $returnType = new ThisType($classReflection);
-            }
-
-            return new EloquentBuilderMethodReflection(
-                $methodName,
-                $declaringClass,
-                $ref->getVariants()[0]->getParameters(),
-                $returnType,
-                $ref->getVariants()[0]->isVariadic(),
-            );
+            return false;
         }
 
         // Macros have their own reflection. And return type, parameters, etc. are already set with the closure.

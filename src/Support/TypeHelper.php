@@ -42,10 +42,13 @@ final class TypeHelper
     }
 
     /** @param class-string $trait */
-    public function usesTrait(Type $type, string $trait): bool
+    public function usesTrait(Type $type, string $trait, bool $all = false): bool
     {
-        return collect($type->getObjectClassReflections())
-            ->contains(static fn ($c) => $c->hasTraitUse($trait));
+        $classes = collect($type->getObjectClassReflections());
+
+        return $all
+            ? $classes->isNotEmpty() && $classes->every(static fn ($c) => $c->hasTraitUse($trait))
+            : $classes->contains(static fn ($c) => $c->hasTraitUse($trait));
     }
 
     public function hasMethod(Type $type, string $name, bool $native = false): bool

@@ -32,6 +32,15 @@ class IntegrationTest extends PHPStanTestCase
         ];
 
         yield [__DIR__ . '/data/http-client-multipart.php'];
+        yield 'scout-builder' => [
+            __DIR__ . '/data/scout-builder.php',
+            [
+                9 => ['Result of method Illuminate\Database\Eloquent\Builder<App\SearchablePost>::searchable() (void) is used.'],
+                14 => ['Result of method Illuminate\Database\Eloquent\Builder<App\SearchablePost>::unsearchable() (void) is used.'],
+            ],
+            true,
+        ];
+
         yield 'relation-array-keys' => [
             __DIR__ . '/data/relation-array-keys.php',
             [

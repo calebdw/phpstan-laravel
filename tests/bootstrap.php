@@ -6,6 +6,7 @@ use App\CustomGuard;
 use App\FirstCustomQueryBuilder;
 use App\Importer;
 use App\SecondCustomQueryBuilder;
+use App\SearchablePost;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+
+new SearchablePost();
 
 Builder::macro('globalCustomMacro', static function (string $arg = 'foobar', int $b = 5): string {
     return $arg;
