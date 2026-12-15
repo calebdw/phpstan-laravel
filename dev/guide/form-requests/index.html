@@ -1313,6 +1313,12 @@ strings, <code>Rule::enum()</code> / <code>new Enum()</code>, <code>Rule::in()</
 <code>max</code> / <code>between</code> on integers. A chain such as <code>Rule::enum(…)-&gt;only(…)</code> is
 read from its first call. Closures, <code>Rule::when()</code>, and <code>$this-&gt;…</code> in the
 array are skipped.</p>
+<p>Fields without a recognized type constraint are <code>mixed</code>, including fields
+with only <code>required</code>, <code>exists</code>, <code>max</code>, custom rule objects, closures or
+rules built at runtime. Add a type rule such as <code>string</code>, <code>integer</code> or
+<code>array</code> to constrain the value. String-only rules such as <code>alpha</code>, <code>ascii</code>,
+<code>lowercase</code>, <code>uppercase</code>, <code>hex_color</code>, <code>timezone</code>, <code>url</code>, <code>uuid</code> and <code>ulid</code>
+also establish a string type. Key presence is inferred separately.</p>
 <p>Validation does not cast. <code>validated()</code> and <code>$request-&gt;title</code> are the values
 as they arrived (forms are strings; JSON may already be <code>int</code>/<code>bool</code>). Use
 <code>integer()</code>, <code>boolean()</code>, and <code>enum()</code> when you want a cast.</p>
