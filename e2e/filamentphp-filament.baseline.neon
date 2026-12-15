@@ -1,16 +1,22 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Method Filament\\Http\\Middleware\\Authenticate::redirectTo\(\) has parameter \$request with no type specified\.$#'
-			identifier: missingType.parameter
+			message: '#^Call to function method_exists\(\) with Illuminate\\Auth\\SessionGuard and ''forgetUser'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Http/Middleware/Authenticate.php
+			path: ../build/e2e/filamentphp-filament/packages/actions/src/Exports/Jobs/ExportCsv.php
 
 		-
-			message: '#^Method Filament\\Http\\Middleware\\AuthenticateSession::redirectTo\(\) has parameter \$request with no type specified\.$#'
-			identifier: missingType.parameter
+			message: '#^Instanceof between Illuminate\\Auth\\SessionGuard and Illuminate\\Contracts\\Auth\\StatefulGuard will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
 			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Http/Middleware/AuthenticateSession.php
+			path: ../build/e2e/filamentphp-filament/packages/actions/src/Http/Middleware/AuthenticateDownload.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Auth\\SessionGuard and ''forgetUser'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../build/e2e/filamentphp-filament/packages/actions/src/Imports/Jobs/ImportCsv.php
 
 		-
 			message: '#^Called \[toArray\(\)\] on an Enumerable which does not contain any Arrayables\.$#'
@@ -25,76 +31,10 @@ parameters:
 			path: ../build/e2e/filamentphp-filament/packages/forms/src/Components/Select.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Connection\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
+			message: '#^Call to function method_exists\(\) with Illuminate\\Auth\\SessionGuard and ''forgetUser'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/forms/src/Components/TableSelect/Livewire/TableSelectLivewireComponent.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Query\\Grammars\\Grammar\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/forms/src/Components/TableSelect/Livewire/TableSelectLivewireComponent.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Connection\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Resources/Pages/ListRecords.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Query\\Grammars\\Grammar\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Resources/Pages/ListRecords.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Connection\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Resources/Pages/ManageRelatedRecords.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Query\\Grammars\\Grammar\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Resources/Pages/ManageRelatedRecords.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Connection\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Resources/RelationManagers/RelationManager.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Query\\Grammars\\Grammar\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/panels/src/Resources/RelationManagers/RelationManager.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/schemas/src/Concerns/HasState.php
-
-		-
-			message: '#^Method Filament\\Schemas\\Schema\:\:getRawState\(\) should return array\<string, mixed\>\|Illuminate\\Contracts\\Support\\Arrayable but returns Filament\\Schemas\\Contracts\\HasSchemas&Livewire\\Component\.$#'
-			identifier: return.type
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/schemas/src/Schema.php
-
-		-
-			message: '#^Method Filament\\Infolists\\Components\\SpatieTagsEntry\:\:getState\(\) should return array\<string\> but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/spatie-laravel-tags-plugin/src/Infolists/Components/SpatieTagsEntry.php
-
-		-
-			message: '#^Anonymous function should return array but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/spatie-laravel-tags-plugin/src/Tables/Columns/SpatieTagsColumn.php
+			path: ../build/e2e/filamentphp-filament/packages/panels/src/Queue/Middleware/RestorePanel.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(int, string\)\: mixed\)\|null, Closure\(string, string\)\: non\-falsy\-string given\.$#'
@@ -113,33 +53,3 @@ parameters:
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: ../build/e2e/filamentphp-filament/packages/support/src/Commands/Concerns/CanReadModelSchemas.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/tables/src/Concerns/CanReorderRecords.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Connection\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/tables/src/TableComponent.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Query\\Grammars\\Grammar\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/tables/src/TableComponent.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Connection\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/widgets/src/TableWidget.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Query\\Grammars\\Grammar\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: ../build/e2e/filamentphp-filament/packages/widgets/src/TableWidget.php

@@ -55,7 +55,7 @@ case "$TARGET" in
         ;;
     filamentphp-filament)
         REPOSITORY="filamentphp/filament"
-        REF="978dd89e7e9955a18052d0d6ec21f27e4bce2dba"
+        REF="c5c8db8d91787b26a2d8c25ceb9eedfaa8a5f915"
         FORCE_PHPSTAN_VERSION=1
         ;;
     *)
