@@ -70,6 +70,20 @@ branch that `exclude`s it contributes no type but leaves the key optional.
 // discount?: float|int|numeric-string|null
 ```
 
+When `rules()` has more than one `return`, each one is its own shape and the
+result is their union, so a key is required only when every `return`
+requires it. A `return` that is not an array literal, such as
+`return $rules`, can hold any key, so the request then has no shape.
+
+```php
+if ($this->isMethod('PATCH')) {
+    return ['title' => 'string'];
+}
+
+return ['title' => ['required', 'string']];
+// array{title?: string}
+```
+
 `$request->foo` is typed like `validated()['foo']` for keys in `rules()`.
 Runtime `__get` reads `all()` (unvalidated input and route params too); the
 type is the useful shape, not that bag.

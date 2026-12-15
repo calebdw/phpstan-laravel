@@ -9,9 +9,6 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Stmt\Return_;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor;
-use PhpParser\NodeVisitorAbstract;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\Scope;
@@ -337,31 +334,13 @@ final class ConfigParser
             return $this->returns[$file] = null;
         }
 
-        $visitor = new class extends NodeVisitorAbstract {
-            /** @var list<Return_> */
-            public array $returns = [];
+        $returns = ReturnFinder::find($stmts);
 
-            public function enterNode(Node $node): int|null
-            {
-                if ($node instanceof Node\FunctionLike || $node instanceof Node\Stmt\ClassLike) {
-                    return NodeVisitor::DONT_TRAVERSE_CHILDREN;
-                }
-
-                if ($node instanceof Return_) {
-                    $this->returns[] = $node;
-                }
-
-                return null;
-            }
-        };
-
-        (new NodeTraverser($visitor))->traverse($stmts);
-
-        if (count($visitor->returns) !== 1) {
+        if (count($returns) !== 1) {
             return $this->returns[$file] = null;
         }
 
-        $node       = $visitor->returns[0];
+        $node       = $returns[0];
         $namespace  = null;
         $statements = [];
 
