@@ -1,6 +1,18 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Method Filament\\Http\\Middleware\\Authenticate::redirectTo\(\) has parameter \$request with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../build/e2e/filamentphp-filament/packages/panels/src/Http/Middleware/Authenticate.php
+
+		-
+			message: '#^Method Filament\\Http\\Middleware\\AuthenticateSession::redirectTo\(\) has parameter \$request with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: ../build/e2e/filamentphp-filament/packages/panels/src/Http/Middleware/AuthenticateSession.php
+
+		-
 			message: '#^Called \[toArray\(\)\] on an Enumerable which does not contain any Arrayables\.$#'
 			identifier: laravel.unnecessaryEnumerableToArrayCall
 			count: 1
