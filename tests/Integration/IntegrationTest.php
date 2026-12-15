@@ -32,6 +32,7 @@ class IntegrationTest extends PHPStanTestCase
         ];
 
         yield [__DIR__ . '/data/http-client-multipart.php'];
+        yield 'collection-subclass-templates' => [__DIR__ . '/../Type/data/collection-subclass-templates.php'];
         yield 'auth-guards' => [
             __DIR__ . '/data/auth-guards.php',
             [

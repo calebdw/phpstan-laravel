@@ -16,9 +16,9 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\ShouldNotHappenException;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
-use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeUtils;
 
 use function assert;
 use function count;
@@ -62,22 +62,26 @@ final class CollectionFilterRejectDynamicReturnTypeExtension implements DynamicM
             }
         }
 
-        $keyType   = $methodReflection->getDeclaringClass()->getActiveTemplateTypeMap()->getType('TKey');
-        $valueType = $methodReflection->getDeclaringClass()->getActiveTemplateTypeMap()->getType('TValue');
+        $types = [];
 
-        if ($keyType === null || $valueType === null) {
-            return null;
+        foreach (TypeUtils::flattenTypes($calledOnType) as $member) {
+            $type = $this->filterType($member, $methodCall, $scope, $methodReflection->getName());
+
+            if ($type === null) {
+                return null;
+            }
+
+            $types[] = $type;
         }
 
-        if ($keyType instanceof TemplateType) {
-            $keyType = $keyType->getBound();
-        }
+        return TypeCombinator::union(...$types);
+    }
 
-        if ($valueType instanceof TemplateType) {
-            $valueType = $valueType->getBound();
-        }
+    private function filterType(Type $calledOnType, MethodCall $methodCall, Scope $scope, string $methodName): Type|null
+    {
+        $keyType   = $calledOnType->getTemplateType(Enumerable::class, 'TKey');
+        $valueType = $calledOnType->getTemplateType(Enumerable::class, 'TValue');
 
-        $methodName = $methodReflection->getName();
         assert(in_array($methodName, self::SUPPORTED_METHOD_NAMES), 'proven in isMethodSupported');
 
         if (count($methodCall->getArgs()) < 1) {

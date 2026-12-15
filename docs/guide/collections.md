@@ -1,5 +1,34 @@
 # Collections
 
+## Custom collection templates
+
+Custom collection templates are mapped through their `Collection` or
+`Enumerable` ancestry, rather than by template name or position. Value-only,
+key-only, reordered and inherited templates are supported.
+
+For example, a value-only collection does not need to name its template
+`TModel`:
+
+```php
+/**
+ * @template TItem of Item
+ * @extends Collection<array-key, TItem>
+ */
+class ItemCollection extends Collection
+{
+    /** @return static */
+    public function active(): static
+    {
+        return $this->filter(fn ($i) => $i->active);
+    }
+}
+```
+
+Filtering preserves `TItem` inside the class and keeps the `static` return
+type. Outside the class, filtering `ItemCollection<SpecialItem>` returns
+`ItemCollection<SpecialItem>`. Callback-based filtering can still narrow the
+value type when its condition establishes a more specific type.
+
 ## pluck and keyBy
 
 `pluck` and `keyBy` resolve their column against the collection's value type,

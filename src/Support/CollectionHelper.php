@@ -19,6 +19,8 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\Generic\GenericObjectType;
+use PHPStan\Type\Generic\GenericStaticType;
+use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\IntersectionType;
 use PHPStan\Type\MixedType;
@@ -66,7 +68,21 @@ final class CollectionHelper
      */
     public function of(Type $calledOn, Type $keyType, Type $valueType): Type
     {
-        return $this->ofClasses($calledOn->getObjectClassNames(), $keyType, $valueType);
+        $types = [];
+
+        foreach (TypeUtils::flattenTypes($calledOn) as $member) {
+            foreach ($member->getObjectClassReflections() as $reflection) {
+                $types[] = $this->genericFor(
+                    $reflection,
+                    $keyType,
+                    $valueType,
+                    $reflection->getActiveTemplateTypeMap()->getTypes(),
+                    $member instanceof StaticType ? $member : null,
+                );
+            }
+        }
+
+        return $types === [] ? $this->generic(Collection::class, $keyType, $valueType) : TypeCombinator::union(...$types);
     }
 
     /**
@@ -129,23 +145,58 @@ final class CollectionHelper
             return new GenericObjectType(Collection::class, [$keyType, $valueType]);
         }
 
-        $reflection = $this->reflectionProvider->getClass($className);
+        return $this->genericFor($this->reflectionProvider->getClass($className), $keyType, $valueType);
+    }
+
+    /** @param array<string, Type> $originalTypes */
+    private function genericFor(
+        ClassReflection $reflection,
+        Type $keyType,
+        Type $valueType,
+        array $originalTypes = [],
+        StaticType|null $static = null,
+    ): Type {
+        $className = $reflection->getName();
 
         if (! $reflection->isGeneric()) {
-            return new ObjectType($className);
+            return $static === null ? new ObjectType($className) : new StaticType($reflection);
         }
 
-        $typeMap = $reflection->getActiveTemplateTypeMap();
+        $templates = $this->reflectionProvider->getClass($className)->getTemplateTypeMap()->getTypes();
+        $generic   = new GenericObjectType($className, array_values($templates));
+        $inferred  = $this->inferCollectionTemplates($generic, $keyType, $valueType);
+        $types     = [];
 
-        if ($typeMap->count() === 2) {
-            return new GenericObjectType($className, [$keyType, $valueType]);
+        foreach ($templates as $name => $template) {
+            $types[] = $inferred[$name]
+                ?? $originalTypes[$name]
+                ?? ($template instanceof TemplateType ? $template->getDefault() ?? $template->getBound() : $template);
         }
 
-        if ($typeMap->count() === 1 && $typeMap->hasType('TModel')) {
-            return new GenericObjectType($className, [$valueType]);
+        return $static === null
+            ? new GenericObjectType($className, $types)
+            : new GenericStaticType($reflection, $types, $static->getSubtractedType(), []);
+    }
+
+    /** @return array<string, Type> */
+    private function inferCollectionTemplates(Type $collection, Type $keyType, Type $valueType): array
+    {
+        $inferred = [];
+
+        foreach (['TKey' => $keyType, 'TValue' => $valueType] as $name => $received) {
+            $pattern = $collection->getTemplateType(Enumerable::class, $name);
+            $types   = $pattern instanceof TemplateType
+                ? [$pattern->getName() => $received]
+                : $pattern->inferTemplateTypes($received)->getTypes();
+
+            foreach ($types as $template => $type) {
+                $inferred[$template] = isset($inferred[$template])
+                    ? TypeCombinator::union($inferred[$template], $type)
+                    : $type;
+            }
         }
 
-        return new GenericObjectType($className, [$keyType, $valueType]);
+        return $inferred;
     }
 
     public function flattenValue(Type $type, float $depth): Type
@@ -367,11 +418,6 @@ final class CollectionHelper
             }
 
             $keyType ??= new IntegerType();
-            $typeMap   = $classReflection->getActiveTemplateTypeMap();
-
-            if ($typeMap->count() === 1 && ! $typeMap->hasType('TModel')) {
-                return new GenericObjectType($classReflection->getName(), [$keyType]);
-            }
 
             return $this->generic($classReflection->getName(), $keyType, $modelType);
         });
