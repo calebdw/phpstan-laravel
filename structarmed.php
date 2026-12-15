@@ -35,6 +35,7 @@ return Architecture::define()
     ->layer('Schema', 'src/Schema/')
     ->layer('Support', 'src/Support/')
     ->layer('Types', 'src/Types/')
+    ->layer('Validation', 'src/Validation/')
     ->ruleset([
         'Collectors'  => ['+Support'],
         'Ignore'      => ['+Support'],
@@ -46,6 +47,7 @@ return Architecture::define()
         'ReturnTypes' => ['+Parameters', '+Types'],
         'Rules'       => ['+Collectors', '+Properties'],
         'Schema'      => ['Support'],
-        'Support'     => ['Methods', 'Reflection', 'Schema'],
+        'Support'     => ['Methods', 'Reflection', 'Schema', 'Validation'],
         'Types'       => ['+Support'],
+        'Validation'  => [],
     ]);

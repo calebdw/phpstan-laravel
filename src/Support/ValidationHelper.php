@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\Support;
 
+use CalebDW\PhpstanLaravel\Validation\ValidationRuleDescription;
+use CalebDW\PhpstanLaravel\Validation\ValidationRuleExtension;
 use Closure;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -43,6 +45,7 @@ use PHPStan\Analyser\ScopeContext;
 use PHPStan\Analyser\ScopeFactory;
 use PHPStan\DependencyInjection\AutowiredParameter;
 use PHPStan\DependencyInjection\AutowiredService;
+use PHPStan\DependencyInjection\Container;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
@@ -63,6 +66,7 @@ use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerRangeType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectShapeType;
 use PHPStan\Type\ObjectType;
@@ -108,6 +112,7 @@ use function strtolower;
  *     min: int|null,
  *     max: int|null,
  *     in: list<Type>,
+ *     described: list<Type>,
  *     strippable: bool,
  *     strict: bool
  * }
@@ -145,6 +150,7 @@ final class ValidationHelper
         private CallHelper $callHelper,
         private ContainerHelper $containerHelper,
         private ScopeFactory $scopeFactory,
+        private Container $container,
     ) {
         $this->fileRules = TypeCombinator::union(
             new ObjectType(File::class),
@@ -443,7 +449,7 @@ final class ValidationHelper
                 continue;
             }
 
-            $types[] = $this->valueType($tokens);
+            $types[] = $this->narrow($this->valueType($tokens), $tokens['described']);
         }
 
         return [
@@ -531,6 +537,7 @@ final class ValidationHelper
         $min        = null;
         $max        = null;
         $in         = [];
+        $described  = [];
         $strippable = false;
         $strict     = false;
 
@@ -580,6 +587,26 @@ final class ValidationHelper
                 continue;
             }
 
+            foreach ($this->descriptions($rule, $scope) as $description) {
+                if ($description->guaranteesPresence) {
+                    $names[] = 'present';
+                }
+
+                if ($description->mayOmitKey) {
+                    $names[] = 'sometimes';
+                    $names[] = 'exclude_if';
+                }
+
+                if (TypeCombinator::containsNull($description->type)) {
+                    $names[] = 'nullable';
+                }
+
+                $type        = TypeCombinator::removeNull($description->type);
+                $described[] = $type;
+                // The package can hand Laravel a plain `array` rule in place of the object.
+                $strippable = $strippable || ! $type->isArray()->no();
+            }
+
             $root      = $this->chainRoot($rule);
             $enumClass = $this->enumClass($root, $class, $scope);
 
@@ -625,9 +652,47 @@ final class ValidationHelper
             'min' => $min,
             'max' => $max,
             'in' => $in,
+            'described' => $described,
             'strippable' => $strippable,
             'strict' => $strict,
         ];
+    }
+
+    /** @return list<ValidationRuleDescription> */
+    private function descriptions(Expr $rule, Scope|null $scope): array
+    {
+        /** @var array<ValidationRuleExtension> $extensions */
+        $extensions   = $this->container->getServicesByTag(ValidationRuleExtension::TAG);
+        $descriptions = [];
+
+        foreach ($extensions as $extension) {
+            $description = $extension->describe($rule, $scope);
+
+            if ($description === null) {
+                continue;
+            }
+
+            $descriptions[] = $description;
+        }
+
+        return $descriptions;
+    }
+
+    /**
+     * An `in:1,2` rule is read as strings although it accepts an integer, so
+     * types that exclude each other are joined rather than intersected.
+     *
+     * @param list<Type> $described
+     */
+    private function narrow(Type $type, array $described): Type
+    {
+        if ($described === []) {
+            return $type;
+        }
+
+        $narrowed = TypeCombinator::intersect($type, ...$described);
+
+        return $narrowed instanceof NeverType ? TypeCombinator::union($type, ...$described) : $narrowed;
     }
 
     private function chainRoot(Expr $expr): Expr
