@@ -71,9 +71,10 @@ return [
 
 A wildcard keeps whatever keys were submitted, because Laravel does not
 reindex them: `tags.*` is `array<int|string, string>` rather than a list.
-Laravel's own `list` rule on the parent narrows it back to one. A dotted
-segment that is numeric is an integer key, the way PHP casts it, so
-`items.0.id` is `array{items: array{0: array{id: …}}}`.
+Laravel's own `list` rule on the parent narrows it back to one, unless
+`validated()` can leave an item out, such as an item whose child rules are
+all optional. A dotted segment that is numeric is an integer key, the way
+PHP casts it, so `items.0.id` is `array{items: array{0: array{id: …}}}`.
 
 A ternary, around a field's rules or around one rule among them, is read
 on both branches and unioned; the condition is not evaluated, so it can be

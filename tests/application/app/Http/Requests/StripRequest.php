@@ -14,6 +14,10 @@ class StripRequest extends FormRequest
         return [
             'info' => 'required|array',
             'info.status' => 'string',
+            'items' => 'list',
+            'items.*.name' => 'string',
+            'pair' => 'required|list',
+            'pair.1' => 'required|string',
         ];
     }
 }
