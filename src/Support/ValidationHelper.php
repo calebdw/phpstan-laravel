@@ -39,6 +39,8 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
+use PHPStan\Analyser\ScopeContext;
+use PHPStan\Analyser\ScopeFactory;
 use PHPStan\DependencyInjection\AutowiredParameter;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Parser\Parser;
@@ -69,6 +71,7 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
 use Throwable;
 
+use function array_column;
 use function array_filter;
 use function array_intersect;
 use function array_key_exists;
@@ -94,6 +97,7 @@ use function strtolower;
  *     strippable: bool,
  *     excludable: bool
  * }
+ * @phpstan-type Rules array{fields: array<array-key, Field>, open: bool}
  * @phpstan-type Tokens array{
  *     names: list<string>,
  *     enum: string|null,
@@ -136,6 +140,7 @@ final class ValidationHelper
         private TypeHelper $typeHelper,
         private CallHelper $callHelper,
         private ContainerHelper $containerHelper,
+        private ScopeFactory $scopeFactory,
     ) {
         $this->fileRules = TypeCombinator::union(
             new ObjectType(File::class),
@@ -163,16 +168,16 @@ final class ValidationHelper
             return $this->shapes[$key];
         }
 
-        $returns = $this->fieldsPerReturn($class);
+        $returns = $this->rulesPerReturn($class);
 
-        if ($returns === []) {
+        if (array_filter(array_column($returns, 'fields')) === []) {
             return $this->shapes[$key] = null;
         }
 
-        $shape                  = TypeCombinator::union(...array_map($this->shape(...), $returns));
-        $this->properties[$key] = $this->topLevel($shape);
+        $shapes                 = array_map($this->shape(...), $returns);
+        $this->properties[$key] = $this->topLevel(...$shapes);
 
-        return $this->shapes[$key] = $shape;
+        return $this->shapes[$key] = TypeCombinator::union(...$shapes);
     }
 
     public function propertyType(ClassReflection $class, string $name): Type|null
@@ -188,9 +193,9 @@ final class ValidationHelper
             return null;
         }
 
-        $fields = $this->fieldsFromArray($expr, $scope->getClassReflection(), $scope);
+        $rules = $this->rulesFromArray($expr, $scope->getClassReflection(), $scope);
 
-        return $fields === [] ? null : $this->shape($fields);
+        return $rules['fields'] === [] ? null : $this->shape($rules);
     }
 
     public function objectShape(Type $shape): ObjectShapeType|null
@@ -254,15 +259,16 @@ final class ValidationHelper
      * One request runs one return, so each has its own shape. A return the
      * parser cannot read may hold any key, which leaves no shape to give.
      *
-     * @return list<array<string, Field>>
+     * @return list<Rules>
      */
-    private function fieldsPerReturn(ClassReflection $class): array
+    private function rulesPerReturn(ClassReflection $class): array
     {
         if (! $class->hasNativeMethod('rules')) {
             return [];
         }
 
-        $file = $class->getNativeMethod('rules')->getDeclaringClass()->getFileName();
+        $class = $class->getNativeMethod('rules')->getDeclaringClass();
+        $file  = $class->getFileName();
 
         if ($file === null) {
             return [];
@@ -274,7 +280,7 @@ final class ValidationHelper
             return [];
         }
 
-        $method = $this->rulesMethod($stmts, $class->getNativeMethod('rules')->getDeclaringClass()->getName());
+        $method = $this->rulesMethod($stmts, $class->getName());
 
         if ($method?->stmts === null) {
             return [];
@@ -287,16 +293,10 @@ final class ValidationHelper
                 return [];
             }
 
-            $fields = $this->fieldsFromArray($return->expr, $class);
-
-            if ($fields === [] && $return->expr->items !== []) {
-                return [];
-            }
-
-            $returns[] = $fields;
+            $returns[] = $this->rulesFromArray($return->expr, $class);
         }
 
-        return array_filter($returns) === [] ? [] : $returns;
+        return $returns;
     }
 
     /** @param  array<int, Node> $stmts */
@@ -319,26 +319,101 @@ final class ValidationHelper
         return null;
     }
 
-    /** @return array<string, Field> */
-    private function fieldsFromArray(Array_ $array, ClassReflection|null $class, Scope|null $scope = null): array
+    /**
+     * A key or a spread the parser cannot read leaves the rules open: the
+     * request can return more keys than the fields name.
+     *
+     * @return Rules
+     */
+    private function rulesFromArray(Array_ $array, ClassReflection|null $class, Scope|null $scope = null): array
     {
-        $fields = [];
+        $fields   = [];
+        $open     = false;
+        $keyScope = $scope;
+        $file     = $class?->getFileName();
 
-        foreach ($array->items as $item) {
-            if ($item->key === null) {
-                continue;
-            }
-
-            $path = $this->stringExpr($item->key);
-
-            if ($path === null) {
-                continue;
-            }
-
-            $fields[$path] = $this->fieldFromRules($item->value, $class, $scope);
+        if ($keyScope === null && $class !== null && $file !== null) {
+            $keyScope = $this->scopeFactory->create(ScopeContext::create($file))->enterClass($class);
         }
 
-        return $fields;
+        foreach ($array->items as $item) {
+            if ($item->unpack) {
+                $spread = $item->value instanceof Array_
+                    ? $this->rulesFromArray($item->value, $class, $scope)
+                    : $this->parentRules($item->value, $class);
+                $open   = $open || ($spread['open'] ?? true);
+
+                // PHP gives the integer keys of a spread a new number.
+                foreach ($spread['fields'] ?? [] as $path => $field) {
+                    if (is_int($path)) {
+                        $fields[] = $field;
+                    } else {
+                        $fields[$path] = $field;
+                    }
+                }
+
+                continue;
+            }
+
+            $paths = $item->key === null ? [] : $this->paths($item->key, $keyScope);
+
+            if ($paths === []) {
+                $open = true;
+
+                continue;
+            }
+
+            $field = $this->fieldFromRules($item->value, $class, $scope);
+
+            foreach ($paths as $path) {
+                $fields[$path] = count($paths) === 1
+                    ? $field
+                    : $this->alternativeField($fields[$path] ?? null, $field);
+            }
+        }
+
+        return ['fields' => $fields, 'open' => $open];
+    }
+
+    /**
+     * @param Field|null $previous
+     * @param Field      $field
+     *
+     * @return Field
+     */
+    private function alternativeField(array|null $previous, array $field): array
+    {
+        return [
+            'required' => $previous !== null && $previous['required'] && $field['required'],
+            'nullable' => ($previous['nullable'] ?? false) || $field['nullable'],
+            'type' => $previous === null ? $field['type'] : TypeCombinator::union($previous['type'], $field['type']),
+            'strippable' => ($previous['strippable'] ?? false) || $field['strippable'],
+            'excludable' => ($previous['excludable'] ?? false) || $field['excludable'],
+        ];
+    }
+
+    /**
+     * The rules behind `...parent::rules()`, or null for any other spread and
+     * for a parent that does not always return the same rules.
+     *
+     * @return Rules|null
+     */
+    private function parentRules(Expr $expr, ClassReflection|null $class): array|null
+    {
+        if (
+            ! $expr instanceof StaticCall
+            || ! $expr->class instanceof Name
+            || ! $expr->name instanceof Identifier
+            || $expr->class->toLowerString() !== 'parent'
+            || $expr->name->toLowerString() !== 'rules'
+        ) {
+            return null;
+        }
+
+        $parent  = $class?->getParentClass();
+        $returns = $parent === null ? [] : $this->rulesPerReturn($parent);
+
+        return count($returns) === 1 ? $returns[0] : null;
     }
 
     /** @return Field */
@@ -965,10 +1040,10 @@ final class ValidationHelper
         return $values === [] ? new StringType() : TypeCombinator::union(...$values);
     }
 
-    /** @param  array<array-key, Field> $fields */
-    private function shape(array $fields): Type
+    /** @param Rules $rules */
+    private function shape(array $rules): Type
     {
-        return $this->shapeOf($fields)['type'];
+        return $this->shapeOf($rules['fields'], $rules['open'])['type'];
     }
 
     /**
@@ -976,7 +1051,7 @@ final class ValidationHelper
      *
      * @return Shape
      */
-    private function shapeOf(array $fields): array
+    private function shapeOf(array $fields, bool $open): array
     {
         /** @var array<array-key, list<array{0: string, 1: Field}>> $groups */
         $groups = [];
@@ -991,7 +1066,7 @@ final class ValidationHelper
         $allKeepParent = true;
 
         if (array_key_exists('*', $groups)) {
-            $element       = $this->groupType($groups['*'], true);
+            $element       = $this->groupType($groups['*'], $open, true);
             $allKeepParent = $element['keepsParent'];
 
             if (count($groups) === 1) {
@@ -1014,13 +1089,17 @@ final class ValidationHelper
                 continue;
             }
 
-            $group         = $this->groupType($entries);
+            $group         = $this->groupType($entries, $open);
             $anyKept       = $anyKept || $group['kept'];
             $allKeepParent = $allKeepParent && $group['keepsParent'];
             $keyType       = is_int($key)
                 ? new ConstantIntegerType($key)
                 : new ConstantStringType($key);
             $builder->setOffsetValueType($keyType, $group['type'], ! $group['kept']);
+        }
+
+        if ($open) {
+            $builder->makeUnsealed(new StringType(), new MixedType());
         }
 
         return ['type' => $builder->getArray(), 'anyKept' => $anyKept, 'allKeepParent' => $allKeepParent];
@@ -1037,7 +1116,7 @@ final class ValidationHelper
      *
      * @return Group
      */
-    private function groupType(array $entries, bool $wildcard = false): array
+    private function groupType(array $entries, bool $open, bool $wildcard = false): array
     {
         $nested = [];
         $leaf   = null;
@@ -1052,7 +1131,7 @@ final class ValidationHelper
         }
 
         if ($leaf === null) {
-            $shape = $this->shapeOf($nested);
+            $shape = $this->shapeOf($nested, $open);
 
             return [
                 'type' => $shape['type'],
@@ -1063,7 +1142,7 @@ final class ValidationHelper
 
         $shape = $nested === []
             ? ['type' => $leaf['type'], 'anyKept' => false, 'allKeepParent' => true]
-            : $this->shapeOf($nested);
+            : $this->shapeOf($nested, $open);
         $type  = $shape['type'];
 
         if ($nested !== [] && $leaf['type']->isList()->yes()) {
@@ -1089,16 +1168,18 @@ final class ValidationHelper
     }
 
     /** @return array<string, Type> */
-    private function topLevel(Type $shape): array
+    private function topLevel(Type ...$shapes): array
     {
         $properties = [];
 
-        foreach ($shape->getConstantArrays() as $array) {
-            foreach ($array->getKeyTypes() as $i => $key) {
-                foreach ($key->getConstantStrings() as $string) {
-                    $name              = $string->getValue();
-                    $type              = $array->getValueTypes()[$i];
-                    $properties[$name] = isset($properties[$name]) ? TypeCombinator::union($properties[$name], $type) : $type;
+        foreach ($shapes as $shape) {
+            foreach ($shape->getConstantArrays() as $array) {
+                foreach ($array->getKeyTypes() as $i => $key) {
+                    foreach ($key->getConstantStrings() as $string) {
+                        $name              = $string->getValue();
+                        $type              = $array->getValueTypes()[$i];
+                        $properties[$name] = isset($properties[$name]) ? TypeCombinator::union($properties[$name], $type) : $type;
+                    }
                 }
             }
         }
@@ -1106,8 +1187,13 @@ final class ValidationHelper
         return $properties;
     }
 
-    private function stringExpr(Expr $expr): string|null
+    /** @return list<int|string> */
+    private function paths(Expr $key, Scope|null $scope): array
     {
-        return $expr instanceof String_ ? $expr->value : null;
+        $type = $scope?->getType($key)->toArrayKey();
+
+        return $type !== null && $type->isConstantScalarValue()->yes()
+            ? array_map(static fn ($v) => is_int($v) ? $v : (string) $v, $type->getConstantScalarValues())
+            : [];
     }
 }
