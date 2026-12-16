@@ -23,8 +23,11 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\UnionType;
 
+use function array_filter;
 use function array_replace;
 use function in_array;
+
+use const ARRAY_FILTER_USE_KEY;
 
 #[AutowiredService]
 final class RequestValidateTypeSpecifyingExtension implements MethodTypeSpecifyingExtension, TypeSpecifierAwareExtension
@@ -62,20 +65,36 @@ final class RequestValidateTypeSpecifyingExtension implements MethodTypeSpecifyi
             return new SpecifiedTypes();
         }
 
-        $objectShape = $this->validationHelper->objectShape($shape);
+        $request    = $scope->getType($node->var);
+        $properties = array_filter(
+            $this->validationHelper->objectShape($shape)?->getProperties() ?? [],
+            fn (int|string $name): bool => ! $this->readsDeclaredProperty($request, (string) $name, $scope),
+            ARRAY_FILTER_USE_KEY,
+        );
 
-        if ($objectShape === null) {
+        if ($properties === []) {
             return new SpecifiedTypes();
         }
 
-        $request   = $scope->getType($node->var);
-        $validated = $this->withShape($request, $objectShape);
+        $validated = $this->withShape($request, new ObjectShapeType($properties, []));
         $specified = $this->typeSpecifier->create($node->var, $validated, TypeSpecifierContext::createTruthy(), $scope);
 
         // Nothing fits the types of both calls, for example after merge(), so this call wins.
         return TypeCombinator::intersect($request, $validated) instanceof NeverType
             ? $specified->setAlwaysOverwriteTypes()
             : $specified;
+    }
+
+    /** PHP calls __get(), which reads the input, only for a property the scope cannot read. */
+    private function readsDeclaredProperty(Type $request, string $name, Scope $scope): bool
+    {
+        foreach ($request->getObjectClassReflections() as $class) {
+            if ($class->hasNativeProperty($name) && $scope->canReadProperty($class->getNativeProperty($name))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

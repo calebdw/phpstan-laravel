@@ -123,3 +123,8 @@ After several calls on the same request, `$request` has the keys of all of
 them. A key that is in more than one call fits the rules of each call. When
 no value can fit them all, for example after `$request->merge()`, the last
 call decides the type.
+
+A field with the name of a public property of the request class, such as
+`query`, `files` or `headers`, does not change the type of that property.
+`$request->query` is always the `InputBag`, so read the field from the
+returned array: `$data['query']`.

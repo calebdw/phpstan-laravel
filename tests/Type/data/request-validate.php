@@ -132,6 +132,51 @@ function testDeclaredObjectShape(Request $request): void
     assertType("Illuminate\Http\Request&object{page?: int, title: 'a'|'b'}", $request);
 }
 
+/** Laravel returns the declared property and not the input. */
+function testFieldsWithTheNameOfADeclaredProperty(Request $request): void
+{
+    $data = $request->validate([
+        'attributes' => 'required|string',
+        'cookies' => 'required|string',
+        'files' => 'required|array',
+        'headers' => 'required|string',
+        'query' => 'required|string',
+        'request' => 'required|string',
+        'server' => 'required|string',
+    ]);
+
+    assertType('array{attributes: string, cookies: string, files: array<int|string, mixed>, headers: string, query: string, request: string, server: string}', $data);
+    assertType('Illuminate\Http\Request', $request);
+    assertType('Symfony\Component\HttpFoundation\FileBag', $request->files);
+
+    $request->validate(['query' => 'required|string', 'content' => 'required|string', 'title' => 'required|string']);
+
+    assertType('Illuminate\Http\Request&object{content: string, title: string}', $request);
+}
+
+function testDeclaredPropertyOfAnOwnRequest(OwnRequest $request): void
+{
+    $request->validate(['step' => 'required|string', 'title' => 'required|string', 'token' => 'required|string']);
+
+    assertType('object{title: string, token: string}&RequestValidate\OwnRequest', $request);
+    assertType('int', $request->step);
+}
+
+class OwnRequest extends Request
+{
+    public int $step = 1;
+
+    protected int $token = 1;
+
+    public function testDeclaredPropertyInsideTheClass(): void
+    {
+        $this->validate(['title' => 'required|string', 'token' => 'required|string']);
+
+        assertType('$this(RequestValidate\OwnRequest)&object{title: string}', $this);
+        assertType('int', $this->token);
+    }
+}
+
 final class Controller
 {
     public function __construct(private Request $request)
