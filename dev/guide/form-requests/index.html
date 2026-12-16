@@ -1437,6 +1437,14 @@ same rule parser. The return value is the shape; after the call,
 them. A key that is in more than one call fits the rules of each call. When
 no value can fit them all, for example after <code>$request-&gt;merge()</code>, the last
 call decides the type.</p>
+<p>A field with the name of a public property of the request class, such as
+<code>query</code>, <code>files</code> or <code>headers</code>, does not change the type of that property.
+<code>$request-&gt;query</code> is always the <code>InputBag</code>, so read the field from the
+returned array: <code>$data['query']</code>.</p>
+<p>Protected and private instance properties also keep their declared types when
+the calling scope can read them. Otherwise PHP calls <code>__get()</code> and reads the
+input, so validation narrows that access. Static properties do not prevent
+these instance accesses from reading the input.</p>
 
 
 
