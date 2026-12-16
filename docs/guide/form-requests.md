@@ -101,3 +101,8 @@ $data = $request->validate([
 
 $request->title; // string
 ```
+
+After several calls on the same request, `$request` has the keys of all of
+them. A key that is in more than one call fits the rules of each call. When
+no value can fit them all, for example after `$request->merge()`, the last
+call decides the type.

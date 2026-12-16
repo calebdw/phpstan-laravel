@@ -14,9 +14,16 @@ use PHPStan\Analyser\TypeSpecifierAwareExtension;
 use PHPStan\Analyser\TypeSpecifierContext;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Type\IntersectionType;
 use PHPStan\Type\MethodTypeSpecifyingExtension;
+use PHPStan\Type\NeverType;
+use PHPStan\Type\ObjectShapeType;
+use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeTraverser;
+use PHPStan\Type\UnionType;
 
+use function array_replace;
 use function in_array;
 
 #[AutowiredService]
@@ -61,12 +68,33 @@ final class RequestValidateTypeSpecifyingExtension implements MethodTypeSpecifyi
             return new SpecifiedTypes();
         }
 
-        return $this->typeSpecifier->create(
-            $node->var,
-            TypeCombinator::intersect($scope->getType($node->var), $objectShape),
-            TypeSpecifierContext::createTruthy(),
-            $scope,
-        );
+        $request   = $scope->getType($node->var);
+        $validated = $this->withShape($request, $objectShape);
+        $specified = $this->typeSpecifier->create($node->var, $validated, TypeSpecifierContext::createTruthy(), $scope);
+
+        // Nothing fits the types of both calls, for example after merge(), so this call wins.
+        return TypeCombinator::intersect($request, $validated) instanceof NeverType
+            ? $specified->setAlwaysOverwriteTypes()
+            : $specified;
+    }
+
+    /**
+     * Object shapes with different properties exclude each other, so the shape
+     * of an earlier call has to take in the properties of this one.
+     */
+    private function withShape(Type $request, ObjectShapeType $shape): Type
+    {
+        $joined = TypeTraverser::map($request, static function (Type $type, callable $traverse) use ($shape): Type {
+            if ($type instanceof UnionType || $type instanceof IntersectionType) {
+                return $traverse($type);
+            }
+
+            return $type instanceof ObjectShapeType
+                ? new ObjectShapeType(array_replace($type->getProperties(), $shape->getProperties()), $type->getOptionalProperties())
+                : $type;
+        });
+
+        return TypeCombinator::intersect($joined, $shape);
     }
 
     public function setTypeSpecifier(TypeSpecifier $typeSpecifier): void
