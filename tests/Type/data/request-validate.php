@@ -73,3 +73,77 @@ function testNumericNestedKeys(Request $request): void
 
     assertType('array{weekly_rates: array{1: string, 2?: string|null}}', $data);
 }
+
+function testSeveralCalls(Request $request): void
+{
+    if ($request->user() === null) {
+        return;
+    }
+
+    $request->validate(['title' => 'required|string']);
+    $request->validate(['age' => 'required|integer']);
+    $data = $request->validateWithBag('post', ['body' => 'nullable|string']);
+
+    assertType('Illuminate\Http\Request&object{title: string, age: int|numeric-string, body: string|null}', $request);
+    assertType('array{body?: string|null}', $data);
+    assertType('string', $request->title);
+    assertType('App\Admin|App\User', $request->user());
+}
+
+function testSeveralCallsWithTheSameKey(Request $request): void
+{
+    $request->validate(['status' => 'required|in:draft,published', 'age' => 'nullable|integer']);
+    $request->validate(['status' => 'required', 'age' => 'required|string']);
+
+    assertType("'draft'|'published'", $request->status);
+    assertType('numeric-string', $request->age);
+}
+
+/** No value fits the rules of both calls, so the last call decides. */
+function testSeveralCallsThatExcludeEachOther(Request $request): void
+{
+    $request->validate(['tags' => 'required|string', 'author.name' => 'required|string', 'title' => 'required|string']);
+    $request->merge(['tags' => explode(',', $request->tags)]);
+    $request->validate(['tags' => 'required|array', 'author.age' => 'required|integer']);
+
+    assertType('array<int|string, mixed>', $request->tags);
+    assertType('array{age: int|numeric-string}', $request->author);
+    assertType('string', $request->title);
+}
+
+function testCallsInBranches(Request $request, bool $post): void
+{
+    if ($post) {
+        $request->validate(['title' => 'required|string']);
+    } else {
+        $request->validate(['name' => 'required|string']);
+    }
+
+    $request->validate(['age' => 'required|integer']);
+
+    assertType('(Illuminate\Http\Request&object{name: string, age: int|numeric-string})|(Illuminate\Http\Request&object{title: string, age: int|numeric-string})', $request);
+}
+
+/** @param Request&object{page?: int, title: string} $request */
+function testDeclaredObjectShape(Request $request): void
+{
+    $request->validate(['title' => 'required|in:a,b']);
+
+    assertType("Illuminate\Http\Request&object{page?: int, title: 'a'|'b'}", $request);
+}
+
+final class Controller
+{
+    public function __construct(private Request $request)
+    {
+    }
+
+    public function store(): void
+    {
+        $this->request->validate(['title' => 'required|string']);
+        $this->request->validate(['age' => 'required|integer']);
+
+        assertType('string', $this->request->title);
+        assertType('int|numeric-string', $this->request->age);
+    }
+}
