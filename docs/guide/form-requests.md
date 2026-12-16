@@ -52,6 +52,21 @@ so an optional child rule can leave the parent out. An application that
 calls `Validator::includeUnvalidatedArrayKeys()` keeps such a parent
 whole, and is read from the booted container.
 
+A key can be a string, a constant such as `self::TITLE`, the `value` of an
+enum case, or any of these joined with `.`. `...parent::rules()` is read when
+the parent's `rules()` has one `return`, with an array literal. Any other key
+or spread leaves the shape open: the keys that can be read keep their types,
+and `...` stands for the keys that cannot. Without any key that can be read,
+there is no shape.
+
+```php
+return [
+    ...$this->profileRules(),
+    self::TITLE => 'required|string',
+];
+// array{title: string, ...<string, mixed>}
+```
+
 A wildcard keeps whatever keys were submitted, because Laravel does not
 reindex them: `tags.*` is `array<int|string, string>` rather than a list.
 Laravel's own `list` rule on the parent narrows it back to one. A dotted
