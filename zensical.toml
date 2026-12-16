@@ -23,6 +23,7 @@ nav = [
     { "Model properties" = "guide/model-properties.md" },
     { "Builders, factories and collections" = "guide/eloquent.md" },
     { "Relations" = "guide/relations.md" },
+    { "JSON resources" = "guide/json-resources.md" },
     { "Collections" = "guide/collections.md" },
     { "HTTP client" = "guide/http-client.md" },
     { "Cache return types" = "guide/cache.md" },

@@ -4,6 +4,9 @@ Three places where Laravel resolves a class at runtime that static analysis
 cannot guess. In each case naming the class on the model, and documenting the
 generic, is what makes the chain type check.
 
+For model-to-resource conversion and conditional resource callbacks, see
+[JSON resources](json-resources.md).
+
 ## Custom model builders
 
 A custom builder gives better analysis than model scopes do, and keeps the model

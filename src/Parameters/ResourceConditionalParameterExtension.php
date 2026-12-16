@@ -17,8 +17,10 @@ use PHPStan\Type\MethodParameterClosureTypeExtension;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
 
+use function in_array;
+
 #[AutowiredService]
-final class ResourceWhenLoadedParameterExtension implements MethodParameterClosureTypeExtension
+final class ResourceConditionalParameterExtension implements MethodParameterClosureTypeExtension
 {
     public function __construct(private ResourceHelper $resourceHelper)
     {
@@ -26,20 +28,30 @@ final class ResourceWhenLoadedParameterExtension implements MethodParameterClosu
 
     public function isMethodSupported(MethodReflection $methodReflection, ParameterReflection $parameter): bool
     {
-        return $methodReflection->getName() === 'whenLoaded'
-            && $parameter->getName() === 'value'
+        return $parameter->getName() === 'value'
+            && in_array($methodReflection->getName(), ['whenLoaded', 'whenHas', 'whenCounted', 'whenExistsLoaded', 'whenAggregated'], true)
             && $methodReflection->getDeclaringClass()->getName() === JsonResource::class;
     }
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, ParameterReflection $parameter, Scope $scope): Type|null
     {
-        $relationship = $methodCall->getArg('relationship', 0);
+        $method       = $methodReflection->getName();
+        $relationship = $methodCall->getArg($method === 'whenHas' ? 'attribute' : 'relationship', 0);
 
         if ($relationship === null) {
             return null;
         }
 
-        $value = $this->resourceHelper->loadedValue($scope->getType($methodCall->var), $scope->getType($relationship->value), $scope);
+        $column    = $method === 'whenAggregated' ? $methodCall->getArg('column', 1) : null;
+        $aggregate = $method === 'whenAggregated' ? $methodCall->getArg('aggregate', 2) : null;
+        $value     = $this->resourceHelper->conditionalValue(
+            $scope->getType($methodCall->var),
+            $method,
+            $scope->getType($relationship->value),
+            $scope,
+            $column === null ? null : $scope->getType($column->value),
+            $aggregate === null ? null : $scope->getType($aggregate->value),
+        );
 
         return $value === null ? null : new ClosureType([new SimpleParameterReflection('loaded', $value)], new MixedType());
     }

@@ -23,6 +23,12 @@ class IntegrationTest extends PHPStanTestCase
     {
         self::getContainer();
 
+        yield 'resource-inference' => [
+            __DIR__ . '/data/resource-inference.php',
+            [46 => ['Parameter #1 $string of function strlen expects string, int<0, max> given.']],
+            true,
+        ];
+
         yield 'arr-predicate-callback' => [
             __DIR__ . '/data/arr-predicate-callback.php',
             [10 => ['Parameter #2 $callback of static method Illuminate\Support\Arr::every() expects callable(int, string): bool, Closure(string, int): bool given.']],

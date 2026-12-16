@@ -13,6 +13,8 @@ use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\BooleanType;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -35,6 +37,7 @@ final class ResourceHelper
     public function __construct(
         private ReflectionProvider $reflectionProvider,
         private ReflectionHelper $reflectionHelper,
+        private BuilderHelper $builderHelper,
     ) {
     }
 
@@ -120,26 +123,33 @@ final class ResourceHelper
         return null;
     }
 
-    public function loadedValue(Type $resource, Type $names, Scope $scope): Type|null
-    {
-        if (! $names->isConstantScalarValue()->yes() || $names->getConstantStrings() === []) {
+    public function conditionalValue(
+        Type $resource,
+        string $method,
+        Type $names,
+        Scope $scope,
+        Type|null $columns = null,
+        Type|null $aggregates = null,
+    ): Type|null {
+        $properties = $this->conditionalProperties($method, $names, $columns, $aggregates);
+
+        if ($properties === null) {
             return null;
         }
 
         $results = [];
 
         foreach (TypeUtils::flattenTypes($resource) as $member) {
-            $models = $this->underlyingModel($member, $scope);
+            $models = $this->underlyingModel($member, $method, $scope);
 
             if ($models === null) {
                 return null;
             }
 
             foreach (TypeUtils::flattenTypes($models) as $model) {
-                foreach ($names->getConstantStrings() as $name) {
-                    $results[] = $model->hasInstanceProperty($name->getValue())->yes()
-                        ? TypeCombinator::removeNull($model->getInstanceProperty($name->getValue(), $scope)->getReadableType())
-                        : new MixedType();
+                foreach ($properties as [$property, $relationship]) {
+                    $value     = $this->conditionalProperty($model, $method, $property, $relationship, $scope);
+                    $results[] = $method === 'whenHas' ? $value : TypeCombinator::removeNull($value);
                 }
             }
         }
@@ -147,10 +157,87 @@ final class ResourceHelper
         return $results === [] ? null : TypeCombinator::union(...$results);
     }
 
-    private function underlyingModel(Type $resource, Scope $scope): Type|null
+    private function conditionalProperty(Type $model, string $method, string $property, string $relationship, Scope $scope): Type
     {
-        foreach ($resource->getObjectClassReflections() as $class) {
-            if (! $class->hasNativeMethod('whenLoaded') || $class->getNativeMethod('whenLoaded')->getDeclaringClass()->getName() !== JsonResource::class) {
+        if ($model->hasInstanceProperty($property)->yes()) {
+            return $model->getInstanceProperty($property, $scope)->getReadableType();
+        }
+
+        if ($method === 'whenExistsLoaded') {
+            $relation = $model->hasMethod($relationship)->yes()
+                ? $relationship
+                : Str::camel(Str::beforeLast($property, '_exists'));
+
+            if ($model->hasMethod($relation)->yes() && $this->builderHelper->relationType($model, new ConstantStringType($relation)) !== null) {
+                return new BooleanType();
+            }
+        }
+
+        return new MixedType();
+    }
+
+    /** @return list<array{string, string}>|null */
+    private function conditionalProperties(string $method, Type $names, Type|null $columns, Type|null $aggregates): array|null
+    {
+        if (! $names->isString()->yes() || ! $names->isConstantScalarValue()->yes()) {
+            return null;
+        }
+
+        if ($method === 'whenAggregated') {
+            return $this->aggregateProperties($names, $columns, $aggregates);
+        }
+
+        $properties = [];
+
+        foreach ($names->getConstantStrings() as $name) {
+            $relationship = $name->getValue();
+
+            $properties[] = [
+                match ($method) {
+                    'whenCounted' => Str::finish(Str::snake($relationship), '_count'),
+                    'whenExistsLoaded' => Str::finish(Str::snake($relationship), '_exists'),
+                    default => $relationship,
+                },
+                $relationship,
+            ];
+        }
+
+        return $properties;
+    }
+
+    /** @return list<array{string, string}>|null */
+    private function aggregateProperties(Type $names, Type|null $columns, Type|null $aggregates): array|null
+    {
+        if (
+            $columns === null || $aggregates === null
+            || ! $columns->isString()->yes() || ! $columns->isConstantScalarValue()->yes()
+            || ! $aggregates->isString()->yes() || ! $aggregates->isConstantScalarValue()->yes()
+        ) {
+            return null;
+        }
+
+        $properties = [];
+
+        foreach ($names->getConstantStrings() as $name) {
+            foreach ($columns->getConstantStrings() as $column) {
+                foreach ($aggregates->getConstantStrings() as $aggregate) {
+                    $properties[] = [
+                        Str::finish(Str::snake($name->getValue()) . '_' . $aggregate->getValue() . '_', $column->getValue()),
+                        $name->getValue(),
+                    ];
+                }
+            }
+        }
+
+        return $properties;
+    }
+
+    private function underlyingModel(Type $resource, string $method, Scope $scope): Type|null
+    {
+        $classes = $resource->getObjectClassReflections();
+
+        foreach ($classes as $class) {
+            if (! $class->hasNativeMethod($method) || $class->getNativeMethod($method)->getDeclaringClass()->getName() !== JsonResource::class) {
                 return null;
             }
         }
@@ -167,7 +254,7 @@ final class ResourceHelper
 
         $models = [];
 
-        foreach ($resource->getObjectClassReflections() as $class) {
+        foreach ($classes as $class) {
             foreach ($class->getAncestors() as $ancestor) {
                 foreach ($ancestor->getResolvedMixinTypes() as $mixin) {
                     if (! $modelType->isSuperTypeOf($mixin)->yes()) {
