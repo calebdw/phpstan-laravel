@@ -148,6 +148,8 @@ function testFieldsWithTheNameOfADeclaredProperty(Request $request): void
     assertType('array{attributes: string, cookies: string, files: array<int|string, mixed>, headers: string, query: string, request: string, server: string}', $data);
     assertType('Illuminate\Http\Request', $request);
     assertType('Symfony\Component\HttpFoundation\FileBag', $request->files);
+    assertType('Symfony\Component\HttpFoundation\InputBag<string>', $request->query);
+    assertType('Symfony\Component\HttpFoundation\HeaderBag', $request->headers);
 
     $request->validate(['query' => 'required|string', 'content' => 'required|string', 'title' => 'required|string']);
 
@@ -191,4 +193,34 @@ final class Controller
         assertType('string', $this->request->title);
         assertType('int|numeric-string', $this->request->age);
     }
+}
+
+class ScopedPropertiesRequest extends Request
+{
+    private int $secret = 1;
+
+    public static int $shared = 1;
+
+    public function testInsideTheClass(): void
+    {
+        $this->validate(['secret' => 'required|string', 'method' => 'required|integer', 'title' => 'required|string']);
+
+        assertType('int', $this->secret);
+        assertType('string|null', $this->method);
+        assertType('string', $this->title);
+    }
+}
+
+function testPropertiesOutsideTheClass(ScopedPropertiesRequest $request): void
+{
+    $data = $request->validateWithBag('input', [
+        'secret' => 'required|string',
+        'method' => 'required|integer',
+        'shared' => 'required|string',
+    ]);
+
+    assertType('array{secret: string, method: int|numeric-string, shared: string}', $data);
+    assertType('string', $request->secret);
+    assertType('int|numeric-string', $request->method);
+    assertType('string', $request->shared);
 }

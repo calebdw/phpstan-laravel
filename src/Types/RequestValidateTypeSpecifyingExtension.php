@@ -65,10 +65,16 @@ final class RequestValidateTypeSpecifyingExtension implements MethodTypeSpecifyi
             return new SpecifiedTypes();
         }
 
+        $objectShape = $this->validationHelper->objectShape($shape);
+
+        if ($objectShape === null) {
+            return new SpecifiedTypes();
+        }
+
         $request    = $scope->getType($node->var);
         $properties = array_filter(
-            $this->validationHelper->objectShape($shape)?->getProperties() ?? [],
-            fn (int|string $name): bool => ! $this->readsDeclaredProperty($request, (string) $name, $scope),
+            $objectShape->getProperties(),
+            fn ($n) => ! $this->readsDeclaredProperty($request, (string) $n, $scope),
             ARRAY_FILTER_USE_KEY,
         );
 
@@ -89,7 +95,13 @@ final class RequestValidateTypeSpecifyingExtension implements MethodTypeSpecifyi
     private function readsDeclaredProperty(Type $request, string $name, Scope $scope): bool
     {
         foreach ($request->getObjectClassReflections() as $class) {
-            if ($class->hasNativeProperty($name) && $scope->canReadProperty($class->getNativeProperty($name))) {
+            if (! $class->hasNativeProperty($name)) {
+                continue;
+            }
+
+            $property = $class->getNativeProperty($name);
+
+            if (! $property->isStatic() && $scope->canReadProperty($property)) {
                 return true;
             }
         }

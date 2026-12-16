@@ -128,3 +128,8 @@ A field with the name of a public property of the request class, such as
 `query`, `files` or `headers`, does not change the type of that property.
 `$request->query` is always the `InputBag`, so read the field from the
 returned array: `$data['query']`.
+
+Protected and private instance properties also keep their declared types when
+the calling scope can read them. Otherwise PHP calls `__get()` and reads the
+input, so validation narrows that access. Static properties do not prevent
+these instance accesses from reading the input.
