@@ -37,7 +37,6 @@ use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredParameter;
@@ -70,6 +69,7 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
 use Throwable;
 
+use function array_filter;
 use function array_intersect;
 use function array_key_exists;
 use function array_map;
@@ -163,13 +163,13 @@ final class ValidationHelper
             return $this->shapes[$key];
         }
 
-        $fields = $this->fields($class);
+        $returns = $this->fieldsPerReturn($class);
 
-        if ($fields === []) {
+        if ($returns === []) {
             return $this->shapes[$key] = null;
         }
 
-        $shape                  = $this->shape($fields);
+        $shape                  = TypeCombinator::union(...array_map($this->shape(...), $returns));
         $this->properties[$key] = $this->topLevel($shape);
 
         return $this->shapes[$key] = $shape;
@@ -250,8 +250,13 @@ final class ValidationHelper
         return $shapes === [] ? null : TypeCombinator::union(...$shapes);
     }
 
-    /** @return array<string, Field> */
-    private function fields(ClassReflection $class): array
+    /**
+     * One request runs one return, so each has its own shape. A return the
+     * parser cannot read may hold any key, which leaves no shape to give.
+     *
+     * @return list<array<string, Field>>
+     */
+    private function fieldsPerReturn(ClassReflection $class): array
     {
         if (! $class->hasNativeMethod('rules')) {
             return [];
@@ -275,19 +280,23 @@ final class ValidationHelper
             return [];
         }
 
-        $fields = [];
+        $returns = [];
 
-        foreach ((new NodeFinder())->findInstanceOf($method->stmts, Return_::class) as $return) {
+        foreach (ReturnFinder::find($method->stmts) as $return) {
             if (! $return->expr instanceof Array_) {
-                continue;
+                return [];
             }
 
-            foreach ($this->fieldsFromArray($return->expr, $class) as $path => $field) {
-                $fields[$path] = $field;
+            $fields = $this->fieldsFromArray($return->expr, $class);
+
+            if ($fields === [] && $return->expr->items !== []) {
+                return [];
             }
+
+            $returns[] = $fields;
         }
 
-        return $fields;
+        return array_filter($returns) === [] ? [] : $returns;
     }
 
     /** @param  array<int, Node> $stmts */
@@ -1087,7 +1096,9 @@ final class ValidationHelper
         foreach ($shape->getConstantArrays() as $array) {
             foreach ($array->getKeyTypes() as $i => $key) {
                 foreach ($key->getConstantStrings() as $string) {
-                    $properties[$string->getValue()] = $array->getValueTypes()[$i];
+                    $name              = $string->getValue();
+                    $type              = $array->getValueTypes()[$i];
+                    $properties[$name] = isset($properties[$name]) ? TypeCombinator::union($properties[$name], $type) : $type;
                 }
             }
         }
