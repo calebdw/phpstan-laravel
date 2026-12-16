@@ -4,15 +4,17 @@
 strings, `Rule::enum()` / `new Enum()`, `Rule::in()` / `in:`, the `File`,
 `ImageFile` and `Dimensions` rule objects however they are built, and `min` /
 `max` / `between` on integers. A chain such as `Rule::enum(…)->only(…)` is
-read from its first call. Closures, `Rule::when()`, and `$this->…` in the
-array are skipped.
+read from its first call. The parser skips closures, `Rule::when()`, and
+`$this->…` in the array.
 
 Fields without a recognized type constraint are `mixed`, including fields
 with only `required`, `exists`, `max`, custom rule objects, closures or
 rules built at runtime. Add a type rule such as `string`, `integer` or
 `array` to constrain the value. String-only rules such as `alpha`, `ascii`,
 `lowercase`, `uppercase`, `hex_color`, `timezone`, `url`, `uuid` and `ulid`
-also establish a string type. Key presence is inferred separately.
+also establish a string type. Key presence is inferred separately. A package
+can add a [validation rule extension](validation-rule-extensions.md) that reads
+its own rules.
 
 Validation does not cast. `validated()` and `$request->title` are the values
 as they arrived (forms are strings; JSON may already be `int`/`bool`). Use

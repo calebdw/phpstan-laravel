@@ -31,6 +31,11 @@
       <exclude-pattern>tests/Type/GenericModelPropertyTypeTest.php</exclude-pattern>
     </rule>
 
+    <!-- These classes are the public PHP API, which @api marks -->
+    <rule ref="SlevomatCodingStandard.Commenting.ForbiddenAnnotations">
+      <exclude-pattern>src/Validation/*</exclude-pattern>
+    </rule>
+
     <rule ref="Generic.PHP.ForbiddenFunctions">
         <properties>
             <property name="forbiddenFunctions" type="array">
