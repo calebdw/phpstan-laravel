@@ -1380,6 +1380,20 @@ rebuilds an <code>array</code> parent with child rules from the children that ex
 so an optional child rule can leave the parent out. An application that
 calls <code>Validator::includeUnvalidatedArrayKeys()</code> keeps such a parent
 whole, and is read from the booted container.</p>
+<p>A key can be a string, a constant such as <code>self::TITLE</code>, the <code>value</code> of an
+enum case, or another expression with a known constant type. Concatenations
+and finite key alternatives, such as <code>'title'|'note'</code>, are also read; alternative
+keys are optional. Literal array spreads are expanded, and <code>...parent::rules()</code>
+is read when the parent's <code>rules()</code> has one <code>return</code>, with an array literal.
+An opaque key or spread leaves the shape open: the keys that can be read keep
+their types, and <code>...</code> stands for the keys that cannot. Without any key that
+can be read, there is no shape.</p>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">return</span> <span class="p">[</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="o">...</span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">profileRules</span><span class="p">(),</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="nx">self</span><span class="o">::</span><span class="na">TITLE</span> <span class="o">=&gt;</span> <span class="s1">'required|string'</span><span class="p">,</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">];</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1">// array{title: string, ...&lt;string, mixed&gt;}</span>
+</span></code></pre></div>
 <p>A wildcard keeps whatever keys were submitted, because Laravel does not
 reindex them: <code>tags.*</code> is <code>array&lt;int|string, string&gt;</code> rather than a list.
 Laravel's own <code>list</code> rule on the parent narrows it back to one. A dotted
@@ -1389,21 +1403,21 @@ segment that is numeric is an integer key, the way PHP casts it, so
 on both branches and unioned; the condition is not evaluated, so it can be
 anything. The field is required only when every branch requires it, and a
 branch that <code>exclude</code>s it contributes no type but leaves the key optional.</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="s1">'discount'</span> <span class="o">=&gt;</span> <span class="nv">$condition</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="o">?</span> <span class="p">[</span><span class="s1">'nullable'</span><span class="p">,</span> <span class="s1">'numeric'</span><span class="p">]</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="o">:</span> <span class="p">[</span><span class="s1">'exclude'</span><span class="p">],</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1">// discount?: float|int|numeric-string|null</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="s1">'discount'</span> <span class="o">=&gt;</span> <span class="nv">$condition</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="o">?</span> <span class="p">[</span><span class="s1">'nullable'</span><span class="p">,</span> <span class="s1">'numeric'</span><span class="p">]</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="o">:</span> <span class="p">[</span><span class="s1">'exclude'</span><span class="p">],</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1">// discount?: float|int|numeric-string|null</span>
 </span></code></pre></div>
 <p>When <code>rules()</code> has more than one <code>return</code>, each one is its own shape and the
 result is their union, so a key is required only when every <code>return</code>
 requires it. A <code>return</code> that is not an array literal, such as
 <code>return $rules</code>, can hold any key, so the request then has no shape.</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">if</span> <span class="p">(</span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">isMethod</span><span class="p">(</span><span class="s1">'PATCH'</span><span class="p">))</span> <span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">return</span> <span class="p">[</span><span class="s1">'title'</span> <span class="o">=&gt;</span> <span class="s1">'string'</span><span class="p">];</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">}</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">return</span> <span class="p">[</span><span class="s1">'title'</span> <span class="o">=&gt;</span> <span class="p">[</span><span class="s1">'required'</span><span class="p">,</span> <span class="s1">'string'</span><span class="p">]];</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1">// array{title?: string}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">if</span> <span class="p">(</span><span class="nv">$this</span><span class="o">-&gt;</span><span class="na">isMethod</span><span class="p">(</span><span class="s1">'PATCH'</span><span class="p">))</span> <span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="k">return</span> <span class="p">[</span><span class="s1">'title'</span> <span class="o">=&gt;</span> <span class="s1">'string'</span><span class="p">];</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">}</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">return</span> <span class="p">[</span><span class="s1">'title'</span> <span class="o">=&gt;</span> <span class="p">[</span><span class="s1">'required'</span><span class="p">,</span> <span class="s1">'string'</span><span class="p">]];</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1">// array{title?: string}</span>
 </span></code></pre></div>
 <p><code>$request-&gt;foo</code> is typed like <code>validated()['foo']</code> for keys in <code>rules()</code>.
 Runtime <code>__get</code> reads <code>all()</code> (unvalidated input and route params too); the
@@ -1411,13 +1425,13 @@ type is the useful shape, not that bag.</p>
 <p>Inline <code>$request-&gt;validate($rules)</code> on <code>Illuminate\Http\Request</code> uses the
 same rule parser. The return value is the shape; after the call,
 <code>$request-&gt;title</code> is too.</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">$data</span> <span class="o">=</span> <span class="nv">$request</span><span class="o">-&gt;</span><span class="na">validate</span><span class="p">([</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s1">'title'</span> <span class="o">=&gt;</span> <span class="p">[</span><span class="s1">'required'</span><span class="p">,</span> <span class="s1">'string'</span><span class="p">],</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s1">'age'</span> <span class="o">=&gt;</span> <span class="s1">'integer'</span><span class="p">,</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">]);</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1">// array{title: string, age?: int|numeric-string}</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nv">$request</span><span class="o">-&gt;</span><span class="na">title</span><span class="p">;</span> <span class="c1">// string</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">$data</span> <span class="o">=</span> <span class="nv">$request</span><span class="o">-&gt;</span><span class="na">validate</span><span class="p">([</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="s1">'title'</span> <span class="o">=&gt;</span> <span class="p">[</span><span class="s1">'required'</span><span class="p">,</span> <span class="s1">'string'</span><span class="p">],</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="s1">'age'</span> <span class="o">=&gt;</span> <span class="s1">'integer'</span><span class="p">,</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="p">]);</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1">// array{title: string, age?: int|numeric-string}</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nv">$request</span><span class="o">-&gt;</span><span class="na">title</span><span class="p">;</span> <span class="c1">// string</span>
 </span></code></pre></div>
 <p>After several calls on the same request, <code>$request</code> has the keys of all of
 them. A key that is in more than one call fits the rules of each call. When
