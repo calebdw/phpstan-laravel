@@ -132,6 +132,53 @@ function testDeclaredObjectShape(Request $request): void
     assertType("Illuminate\Http\Request&object{page?: int, title: 'a'|'b'}", $request);
 }
 
+/** Laravel returns the declared property and not the input. */
+function testFieldsWithTheNameOfADeclaredProperty(Request $request): void
+{
+    $data = $request->validate([
+        'attributes' => 'required|string',
+        'cookies' => 'required|string',
+        'files' => 'required|array',
+        'headers' => 'required|string',
+        'query' => 'required|string',
+        'request' => 'required|string',
+        'server' => 'required|string',
+    ]);
+
+    assertType('array{attributes: string, cookies: string, files: array<int|string, mixed>, headers: string, query: string, request: string, server: string}', $data);
+    assertType('Illuminate\Http\Request', $request);
+    assertType('Symfony\Component\HttpFoundation\FileBag', $request->files);
+    assertType('Symfony\Component\HttpFoundation\InputBag<string>', $request->query);
+    assertType('Symfony\Component\HttpFoundation\HeaderBag', $request->headers);
+
+    $request->validate(['query' => 'required|string', 'content' => 'required|string', 'title' => 'required|string']);
+
+    assertType('Illuminate\Http\Request&object{content: string, title: string}', $request);
+}
+
+function testDeclaredPropertyOfAnOwnRequest(OwnRequest $request): void
+{
+    $request->validate(['step' => 'required|string', 'title' => 'required|string', 'token' => 'required|string']);
+
+    assertType('object{title: string, token: string}&RequestValidate\OwnRequest', $request);
+    assertType('int', $request->step);
+}
+
+class OwnRequest extends Request
+{
+    public int $step = 1;
+
+    protected int $token = 1;
+
+    public function testDeclaredPropertyInsideTheClass(): void
+    {
+        $this->validate(['title' => 'required|string', 'token' => 'required|string']);
+
+        assertType('$this(RequestValidate\OwnRequest)&object{title: string}', $this);
+        assertType('int', $this->token);
+    }
+}
+
 final class Controller
 {
     public function __construct(private Request $request)
@@ -146,4 +193,34 @@ final class Controller
         assertType('string', $this->request->title);
         assertType('int|numeric-string', $this->request->age);
     }
+}
+
+class ScopedPropertiesRequest extends Request
+{
+    private int $secret = 1;
+
+    public static int $shared = 1;
+
+    public function testInsideTheClass(): void
+    {
+        $this->validate(['secret' => 'required|string', 'method' => 'required|integer', 'title' => 'required|string']);
+
+        assertType('int', $this->secret);
+        assertType('string|null', $this->method);
+        assertType('string', $this->title);
+    }
+}
+
+function testPropertiesOutsideTheClass(ScopedPropertiesRequest $request): void
+{
+    $data = $request->validateWithBag('input', [
+        'secret' => 'required|string',
+        'method' => 'required|integer',
+        'shared' => 'required|string',
+    ]);
+
+    assertType('array{secret: string, method: int|numeric-string, shared: string}', $data);
+    assertType('string', $request->secret);
+    assertType('int|numeric-string', $request->method);
+    assertType('string', $request->shared);
 }
