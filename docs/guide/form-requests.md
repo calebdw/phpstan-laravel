@@ -53,11 +53,13 @@ calls `Validator::includeUnvalidatedArrayKeys()` keeps such a parent
 whole, and is read from the booted container.
 
 A key can be a string, a constant such as `self::TITLE`, the `value` of an
-enum case, or any of these joined with `.`. `...parent::rules()` is read when
-the parent's `rules()` has one `return`, with an array literal. Any other key
-or spread leaves the shape open: the keys that can be read keep their types,
-and `...` stands for the keys that cannot. Without any key that can be read,
-there is no shape.
+enum case, or another expression with a known constant type. Concatenations
+and finite key alternatives, such as `'title'|'note'`, are also read; alternative
+keys are optional. Literal array spreads are expanded, and `...parent::rules()`
+is read when the parent's `rules()` has one `return`, with an array literal.
+An opaque key or spread leaves the shape open: the keys that can be read keep
+their types, and `...` stands for the keys that cannot. Without any key that
+can be read, there is no shape.
 
 ```php
 return [

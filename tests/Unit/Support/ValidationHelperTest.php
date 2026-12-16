@@ -11,7 +11,7 @@ use CalebDW\PhpstanLaravel\Support\TypeHelper;
 use CalebDW\PhpstanLaravel\Support\ValidationHelper;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
-use PHPStan\Reflection\InitializerExprTypeResolver;
+use PHPStan\Analyser\ScopeFactory;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\VerbosityLevel;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -60,7 +60,7 @@ class ValidationHelperTest extends PHPStanTestCase
             self::getContainer()->getByType(TypeHelper::class),
             self::getContainer()->getByType(CallHelper::class),
             self::getContainer()->getByType(ContainerHelper::class),
-            self::getContainer()->getByType(InitializerExprTypeResolver::class),
+            self::getContainer()->getByType(ScopeFactory::class),
         );
 
         return $helper

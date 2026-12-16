@@ -39,13 +39,13 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
+use PHPStan\Analyser\ScopeContext;
+use PHPStan\Analyser\ScopeFactory;
 use PHPStan\DependencyInjection\AutowiredParameter;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Reflection\InitializerExprContext;
-use PHPStan\Reflection\InitializerExprTypeResolver;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Accessory\AccessoryArrayListType;
@@ -140,7 +140,7 @@ final class ValidationHelper
         private TypeHelper $typeHelper,
         private CallHelper $callHelper,
         private ContainerHelper $containerHelper,
-        private InitializerExprTypeResolver $initializerExprTypeResolver,
+        private ScopeFactory $scopeFactory,
     ) {
         $this->fileRules = TypeCombinator::union(
             new ObjectType(File::class),
@@ -327,16 +327,24 @@ final class ValidationHelper
      */
     private function rulesFromArray(Array_ $array, ClassReflection|null $class, Scope|null $scope = null): array
     {
-        $fields = [];
-        $open   = false;
+        $fields   = [];
+        $open     = false;
+        $keyScope = $scope;
+        $file     = $class?->getFileName();
+
+        if ($keyScope === null && $class !== null && $file !== null) {
+            $keyScope = $this->scopeFactory->create(ScopeContext::create($file))->enterClass($class);
+        }
 
         foreach ($array->items as $item) {
             if ($item->unpack) {
-                $parent = $this->parentRules($item->value, $class);
-                $open   = $open || ($parent['open'] ?? true);
+                $spread = $item->value instanceof Array_
+                    ? $this->rulesFromArray($item->value, $class, $scope)
+                    : $this->parentRules($item->value, $class);
+                $open   = $open || ($spread['open'] ?? true);
 
                 // PHP gives the integer keys of a spread a new number.
-                foreach ($parent['fields'] ?? [] as $path => $field) {
+                foreach ($spread['fields'] ?? [] as $path => $field) {
                     if (is_int($path)) {
                         $fields[] = $field;
                     } else {
@@ -347,18 +355,41 @@ final class ValidationHelper
                 continue;
             }
 
-            $path = $item->key === null ? null : $this->path($item->key, $class, $scope);
+            $paths = $item->key === null ? [] : $this->paths($item->key, $keyScope);
 
-            if ($path === null) {
+            if ($paths === []) {
                 $open = true;
 
                 continue;
             }
 
-            $fields[$path] = $this->fieldFromRules($item->value, $class, $scope);
+            $field = $this->fieldFromRules($item->value, $class, $scope);
+
+            foreach ($paths as $path) {
+                $fields[$path] = count($paths) === 1
+                    ? $field
+                    : $this->alternativeField($fields[$path] ?? null, $field);
+            }
         }
 
         return ['fields' => $fields, 'open' => $open];
+    }
+
+    /**
+     * @param Field|null $previous
+     * @param Field      $field
+     *
+     * @return Field
+     */
+    private function alternativeField(array|null $previous, array $field): array
+    {
+        return [
+            'required' => $previous !== null && $previous['required'] && $field['required'],
+            'nullable' => ($previous['nullable'] ?? false) || $field['nullable'],
+            'type' => $previous === null ? $field['type'] : TypeCombinator::union($previous['type'], $field['type']),
+            'strippable' => ($previous['strippable'] ?? false) || $field['strippable'],
+            'excludable' => ($previous['excludable'] ?? false) || $field['excludable'],
+        ];
     }
 
     /**
@@ -1156,15 +1187,13 @@ final class ValidationHelper
         return $properties;
     }
 
-    /** A key is read only when it is one constant value, whoever extends the class. */
-    private function path(Expr $key, ClassReflection|null $class, Scope|null $scope): string|null
+    /** @return list<int|string> */
+    private function paths(Expr $key, Scope|null $scope): array
     {
-        $type   = $scope?->getType($key) ?? $this->initializerExprTypeResolver->getType(
-            $key,
-            $class === null ? InitializerExprContext::createEmpty() : InitializerExprContext::fromClassReflection($class),
-        );
-        $values = $type->toArrayKey()->getConstantScalarValues();
+        $type = $scope?->getType($key)->toArrayKey();
 
-        return count($values) === 1 ? (string) $values[0] : null;
+        return $type !== null && $type->isConstantScalarValue()->yes()
+            ? array_map(static fn ($v) => is_int($v) ? $v : (string) $v, $type->getConstantScalarValues())
+            : [];
     }
 }

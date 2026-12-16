@@ -80,7 +80,7 @@ function testInline(Request $request, array $rules, string $name): void
     assertType('array{title: string}', $request->validate([$key => 'required|string']));
 
     foreach (['title', 'note'] as $key) {
-        assertType('array{id: int|numeric-string, ...<string, mixed>}', $request->validate(['id' => 'required|integer', $key => 'string']));
+        assertType('array{id: int|numeric-string, title?: string, note?: string}', $request->validate(['id' => 'required|integer', $key => 'string']));
     }
 
     assertType('array{title: string, ...<string, mixed>}', $request->validate(['title' => 'required|string', ...$rules]));
@@ -326,4 +326,91 @@ class UnreadInEveryReturn extends FormRequest
 
         return [...$this->all(), 'title' => 'required|string'];
     }
+}
+
+/**
+ * @param 'title'|'note' $key
+ * @param 'title'|int    $opaque
+ */
+function testKeyAlternatives(Request $request, string $key, string|int $opaque): void
+{
+    assertType('array{title?: string, note?: string}', $request->validate([$key => 'required|string']));
+    assertType('array{title?: int|numeric-string, note?: int|numeric-string}', Validator::make([], [$key => 'integer'])->validated());
+    assertType('array{title?: int|string, note?: string}', $request->validate(['title' => 'required|integer', $key => 'string']));
+    assertType('array{title: int|string, note?: string}', $request->validate(['title' => 'required|integer', $key => 'required|string']));
+    assertType('array{title: string, note?: string}', $request->validate([$key => 'integer', 'title' => 'required|string', 'note' => 'string']));
+    assertType('array{id: string, ...<string, mixed>}', $request->validate(['id' => 'required|string', $opaque => 'string']));
+}
+
+class ConditionalKey extends FormRequest
+{
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            ($this->isMethod('PATCH') ? 'title' : 'note') => 'required|string',
+        ];
+    }
+}
+
+function testConditionalKey(ConditionalKey $request): void
+{
+    assertType('array{title?: string, note?: string}', $request->validated());
+}
+
+final class ResolvedKeys extends DeclaresConstant
+{
+    private const array KEYS = ['note' => 'note'];
+
+    final protected const string FINAL_KEY = 'final';
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            parent::KEY => 'required|string',
+            Field::Name->value => 'required|string',
+            static::FINAL_KEY => 'required|integer',
+            ...[self::KEYS['note'] => 'string'],
+        ];
+    }
+}
+
+function testResolvedKeys(ResolvedKeys $request): void
+{
+    assertType('array{title: string, name: string, final: int|numeric-string, note?: string}', $request->validated());
+}
+
+/**
+ * @param 'author.name'|'author.email' $key
+ * @param 1|2                         $position
+ */
+function testNestedAndIntegerKeys(Request $request, string $key, int $position): void
+{
+    assertType('array{author?: array{name?: string, email?: string}}', $request->validate([$key => 'required|string']));
+    assertType('array{1?: string, 2?: string}', $request->validate([$position => 'required|string']));
+    assertType('array{title: string, note?: int|numeric-string}', $request->validate([
+        ...['title' => 'integer', ...['note' => 'integer']],
+        'title' => 'required|string',
+    ]));
+}
+
+class MethodKeys extends FormRequest
+{
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [$this->key() => 'required|string'];
+    }
+
+    /** @return 'email'|'phone' */
+    private function key(): string
+    {
+        return $this->isMethod('PATCH') ? 'email' : 'phone';
+    }
+}
+
+function testMethodKeys(MethodKeys $request): void
+{
+    assertType('array{email?: string, phone?: string}', $request->validated());
 }
