@@ -140,6 +140,8 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-properties.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-relations.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-serialization.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/model-to-resource.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/model-to-resource-laravel' . (laravel_version_compare('13.0', '>=') ? '13' : '12') . '.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-scope-attribute.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-scopes.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model.php');
@@ -157,6 +159,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/request-validate-unknown-rule.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/request-object.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/request-user.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/resource-when-loaded.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/route.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/scout-builder.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/soft-deletes-static-builder.php');
