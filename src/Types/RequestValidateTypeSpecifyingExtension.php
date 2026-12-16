@@ -59,7 +59,7 @@ final class RequestValidateTypeSpecifyingExtension implements MethodTypeSpecifyi
             return new SpecifiedTypes();
         }
 
-        $shape = $this->validationHelper->shapeFromRulesExpr($rules->value, $scope);
+        $shape = $this->validationHelper->shapeFromRulesExpr($rules->value, $scope, $node);
 
         if ($shape === null) {
             return new SpecifiedTypes();

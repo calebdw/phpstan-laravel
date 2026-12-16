@@ -6,7 +6,6 @@ namespace CalebDW\PhpstanLaravel\Properties;
 
 use CalebDW\PhpstanLaravel\Reflection\ModelPropertyReflection;
 use CalebDW\PhpstanLaravel\Support\ValidationHelper;
-use Illuminate\Foundation\Http\FormRequest;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\PropertiesClassReflectionExtension;
@@ -17,39 +16,20 @@ use function assert;
 #[AutowiredService]
 final class FormRequestPropertyExtension implements PropertiesClassReflectionExtension
 {
-    /** @var array<string, ModelPropertyReflection|false> */
-    private array $properties = [];
-
     public function __construct(private ValidationHelper $validationHelper)
     {
     }
 
     public function hasProperty(ClassReflection $classReflection, string $propertyName): bool
     {
-        if (! $classReflection->is(FormRequest::class)) {
-            return false;
-        }
-
-        $cacheKey = $classReflection->getCacheKey() . '-' . $propertyName;
-
-        return ($this->properties[$cacheKey] ??= $this->resolveProperty($classReflection, $propertyName)) !== false;
+        return $this->validationHelper->propertyType($classReflection, $propertyName) !== null;
     }
 
     public function getProperty(ClassReflection $classReflection, string $propertyName): PropertyReflection
     {
-        $property = $this->properties[$classReflection->getCacheKey() . '-' . $propertyName];
-        assert($property !== false);
-
-        return $property;
-    }
-
-    private function resolveProperty(ClassReflection $classReflection, string $propertyName): ModelPropertyReflection|false
-    {
+        // The helper keeps the types, because the type of a property can change until the shape is finished.
         $type = $this->validationHelper->propertyType($classReflection, $propertyName);
-
-        if ($type === null) {
-            return false;
-        }
+        assert($type !== null);
 
         return new ModelPropertyReflection($classReflection, $type, $type);
     }
