@@ -10,9 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory;
+use Illuminate\Validation\Rule;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use Stringable;
 
 use function array_fill_keys;
 use function array_keys;
@@ -63,6 +65,58 @@ class ValidationValueTypesTest extends TestCase
         $value = new stdClass();
 
         self::assertSame($value, $this->validate(['value' => $value])['value']);
+    }
+
+    #[Test]
+    public function it_preserves_values_accepted_by_loose_array_in_comparisons(): void
+    {
+        $factory = new Factory(new Translator(new ArrayLoader(), 'en'));
+        $values  = [1, '1', true, 1.0, 2, '2', 2.0];
+
+        foreach (
+            [
+                ['required', 'array', 'in:1,2'],
+                ['required', Rule::array(), Rule::in([1, 2])],
+                ['required', 'list', 'array', Rule::in(['1', '2'])],
+            ] as $rules
+        ) {
+            self::assertSame(
+                ['ids' => $values],
+                $factory->make(['ids' => $values], ['ids' => $rules])->validated(),
+            );
+        }
+
+        self::assertSame(
+            ['ids' => [false, null, '']],
+            $factory->make(['ids' => [false, null, '']], ['ids' => 'required|array|in:'])->validated(),
+        );
+    }
+
+    #[Test]
+    public function it_preserves_stringable_items_accepted_by_array_in_rules(): void
+    {
+        $numeric = new class implements Stringable {
+            public function __toString(): string
+            {
+                return '1';
+            }
+        };
+        $label   = new class implements Stringable {
+            public function __toString(): string
+            {
+                return 'admin';
+            }
+        };
+        $factory = new Factory(new Translator(new ArrayLoader(), 'en'));
+
+        self::assertSame(
+            ['ids' => [$numeric]],
+            $factory->make(['ids' => [$numeric]], ['ids' => 'required|array|in:1,2'])->validated(),
+        );
+        self::assertSame(
+            ['roles' => [$label]],
+            $factory->make(['roles' => [$label]], ['roles' => 'required|array|in:admin,editor'])->validated(),
+        );
     }
 
     /**

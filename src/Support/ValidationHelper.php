@@ -53,6 +53,7 @@ use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
+use PHPStan\Type\Constant\ConstantBooleanType;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ConstantTypeHelper;
@@ -65,15 +66,18 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectShapeType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\ResourceType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
+use Stringable;
 use Throwable;
 
 use function array_column;
 use function array_filter;
 use function array_intersect;
+use function array_is_list;
 use function array_key_exists;
 use function array_map;
 use function array_pad;
@@ -107,8 +111,8 @@ use function strtolower;
  *     strippable: bool,
  *     strict: bool
  * }
- * @phpstan-type Group array{type: Type, kept: bool, keepsParent: bool}
- * @phpstan-type Shape array{type: Type, anyKept: bool, allKeepParent: bool}
+ * @phpstan-type Group array{type: Type, kept: bool, keptWhenSent: bool, keepsParent: bool}
+ * @phpstan-type Shape array{type: Type, anyKept: bool, allKeepParent: bool, keepsList: bool}
  */
 #[AutowiredService]
 final class ValidationHelper
@@ -478,7 +482,7 @@ final class ValidationHelper
 
     /**
      * Splits every ternary, whole or inside a rule array, so that each branch
-     * is one list of rules.
+     * is one list of rules. The rules of a literal spread join that list.
      *
      * @return list<list<Expr>>
      */
@@ -498,7 +502,9 @@ final class ValidationHelper
         $branches = [[]];
 
         foreach ($expr->items as $item) {
-            $values = $item->value instanceof Ternary ? $this->ruleBranches($item->value) : [[$item->value]];
+            $values = $item->unpack || $item->value instanceof Ternary
+                ? $this->ruleBranches($item->value)
+                : [[$item->value]];
             $next   = [];
 
             foreach ($branches as $branch) {
@@ -601,6 +607,10 @@ final class ValidationHelper
 
             $type       = $scope?->getType($rule) ?? $this->unscopedRuleType($root, $class);
             $strippable = $strippable || $this->castsToArray($rule, $type, $class, $scope);
+
+            if ($type !== null && (new ObjectType(ArrayRule::class))->isSuperTypeOf($type)->yes()) {
+                $names[] = 'array';
+            }
 
             if ($values !== [] || ! $this->isFileRule($type)) {
                 continue;
@@ -772,7 +782,16 @@ final class ValidationHelper
 
         foreach ($args as $arg) {
             if ($scope !== null) {
-                foreach ($this->typeHelper->constantValues($scope->getType($arg)) as $value) {
+                $type      = $scope->getType($arg);
+                $valueType = $type->isArray()->yes() ? $type->getIterableValueType() : $type;
+
+                if (! $valueType->isConstantScalarValue()->yes()) {
+                    $values[] = new MixedType();
+
+                    continue;
+                }
+
+                foreach ($this->typeHelper->constantValues($type) as $value) {
                     $values[] = $value;
                 }
 
@@ -862,7 +881,7 @@ final class ValidationHelper
         }
 
         if (! $expr instanceof Array_) {
-            return [];
+            return [new MixedType()];
         }
 
         $values = [];
@@ -924,7 +943,7 @@ final class ValidationHelper
             return new ObjectType(UploadedFile::class);
         }
 
-        if ($tokens['in'] !== []) {
+        if ($tokens['in'] !== [] && ! in_array('array', $names, true)) {
             return TypeCombinator::union(...$tokens['in']);
         }
 
@@ -957,9 +976,18 @@ final class ValidationHelper
             return $booleans;
         }
 
+        // With `array`, Laravel checks `in` against each item.
+        $values = $tokens['in'];
+
+        if ($values === [] && in_array('in', $names, true)) {
+            $values[] = new ConstantStringType('');
+        }
+
+        $item = $this->arrayInItemType($values);
+
         if (in_array('list', $names, true)) {
             return TypeCombinator::intersect(
-                new ArrayType(new IntegerType(), new MixedType()),
+                new ArrayType(new IntegerType(), $item),
                 new AccessoryArrayListType(),
             );
         }
@@ -967,7 +995,7 @@ final class ValidationHelper
         if (in_array('array', $names, true)) {
             return new ArrayType(
                 TypeCombinator::union(new IntegerType(), new StringType()),
-                new MixedType(),
+                $item,
             );
         }
 
@@ -976,6 +1004,49 @@ final class ValidationHelper
         }
 
         return new MixedType();
+    }
+
+    /** @param list<Type> $values */
+    private function arrayInItemType(array $values): Type
+    {
+        if ($values === []) {
+            return new MixedType();
+        }
+
+        $type = TypeCombinator::union(...$values);
+
+        if (! $type->isConstantScalarValue()->yes()) {
+            return new MixedType();
+        }
+
+        $types = [new ObjectType(Stringable::class)];
+
+        foreach ($type->toString()->getConstantStrings() as $string) {
+            $value   = $string->getValue();
+            $types[] = $string;
+
+            if (is_numeric($value)) {
+                $types[] = new IntegerType();
+                $types[] = new FloatType();
+            } elseif (in_array($value, ['INF', '-INF', 'NAN'], true)) {
+                $types[] = new FloatType();
+            }
+
+            if ($value === '1') {
+                $types[] = new ConstantBooleanType(true);
+            } elseif ($value === '') {
+                $types[] = new ConstantBooleanType(false);
+                $types[] = new NullType();
+            }
+
+            if (! str_starts_with($value, 'Resource id #')) {
+                continue;
+            }
+
+            $types[] = new ResourceType();
+        }
+
+        return TypeCombinator::union(...$types);
     }
 
     /** @param Tokens $tokens */
@@ -1064,6 +1135,7 @@ final class ValidationHelper
         }
 
         $allKeepParent = true;
+        $keepsList     = array_is_list($groups);
 
         if (array_key_exists('*', $groups)) {
             $element       = $this->groupType($groups['*'], $open, true);
@@ -1077,6 +1149,7 @@ final class ValidationHelper
                     ),
                     'anyKept' => false,
                     'allKeepParent' => $allKeepParent,
+                    'keepsList' => $element['keptWhenSent'],
                 ];
             }
         }
@@ -1092,6 +1165,7 @@ final class ValidationHelper
             $group         = $this->groupType($entries, $open);
             $anyKept       = $anyKept || $group['kept'];
             $allKeepParent = $allKeepParent && $group['keepsParent'];
+            $keepsList     = $keepsList && $group['keptWhenSent'];
             $keyType       = is_int($key)
                 ? new ConstantIntegerType($key)
                 : new ConstantStringType($key);
@@ -1102,7 +1176,12 @@ final class ValidationHelper
             $builder->makeUnsealed(new StringType(), new MixedType());
         }
 
-        return ['type' => $builder->getArray(), 'anyKept' => $anyKept, 'allKeepParent' => $allKeepParent];
+        return [
+            'type' => $builder->getArray(),
+            'anyKept' => $anyKept,
+            'allKeepParent' => $allKeepParent,
+            'keepsList' => $keepsList,
+        ];
     }
 
     /**
@@ -1136,18 +1215,15 @@ final class ValidationHelper
             return [
                 'type' => $shape['type'],
                 'kept' => $shape['anyKept'],
+                'keptWhenSent' => $shape['anyKept'],
                 'keepsParent' => $shape['anyKept'] || $shape['allKeepParent'],
             ];
         }
 
         $shape = $nested === []
-            ? ['type' => $leaf['type'], 'anyKept' => false, 'allKeepParent' => true]
+            ? ['type' => $leaf['type'], 'anyKept' => false, 'allKeepParent' => true, 'keepsList' => true]
             : $this->shapeOf($nested, $open);
-        $type  = $shape['type'];
-
-        if ($nested !== [] && $leaf['type']->isList()->yes()) {
-            $type = TypeCombinator::intersect($type, new AccessoryArrayListType());
-        }
+        $type  = $nested === [] ? $leaf['type'] : $this->parentType($leaf, $shape);
 
         if ($leaf['nullable']) {
             $type = TypeCombinator::union($type, new NullType());
@@ -1162,9 +1238,40 @@ final class ValidationHelper
         return [
             'type' => $type,
             'kept' => $kept && ! $leaf['excludable'],
+            'keptWhenSent' => $keptWhenPresent && ! $leaf['excludable'],
             // A `*` entry says nothing about whether its parent was sent.
             'keepsParent' => $wildcard ? $keptWhenPresent : $kept,
         ];
+    }
+
+    /**
+     * The child rules describe a parent only when it is an array. A parent
+     * that accepts another value keeps it, unless a child has to exist.
+     *
+     * validated() builds a list again from the items it keeps, so a list that
+     * can lose an item is not a list anymore. Laravel can also set the items
+     * in another order, for example an empty item first. This is not checked.
+     *
+     * @param Field $parent
+     * @param Shape $shape
+     */
+    private function parentType(array $parent, array $shape): Type
+    {
+        $own    = $parent['type'];
+        $type   = $shape['type'];
+        $isList = $shape['keepsList'] || (! $parent['strippable'] && ! $type->isList()->no());
+
+        if ($isList && $own->isList()->yes()) {
+            $type = TypeCombinator::intersect($type, new AccessoryArrayListType());
+        }
+
+        if ($shape['anyKept'] || $own instanceof MixedType) {
+            return $type;
+        }
+
+        return $own->isArray()->no()
+            ? $own
+            : TypeCombinator::union($type, TypeCombinator::remove($own, new ArrayType(new MixedType(), new MixedType())));
     }
 
     /** @return array<string, Type> */

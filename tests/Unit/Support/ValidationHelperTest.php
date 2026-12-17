@@ -29,23 +29,23 @@ class ValidationHelperTest extends PHPStanTestCase
     /**
      * `StripRequest` requires `info` and gives it a bare `array` rule with an
      * optional child, so whether the key is always there is decided by the
-     * stripping the application asked for.
+     * stripping the application asked for. So is whether `items` is still a list.
      */
     #[Test]
     public function it_keeps_a_stripped_parent_when_the_application_includes_unvalidated_keys(): void
     {
-        self::assertSame('array{info?: array{status?: string}}', $this->shape());
+        self::assertSame('array{info?: array{status?: string}, items?: array<int|string, array{name?: string}>, pair: array{1: string}}', $this->shape());
 
         $factory = Container::getInstance()->make(ValidationFactory::class);
         $factory->includeUnvalidatedArrayKeys();
 
         try {
-            self::assertSame('array{info: array{status?: string}}', $this->shape());
+            self::assertSame('array{info: array{status?: string}, items?: list<array{name?: string}>, pair: array{1: string}}', $this->shape());
         } finally {
             $factory->excludeUnvalidatedArrayKeys();
         }
 
-        self::assertSame('array{info?: array{status?: string}}', $this->shape());
+        self::assertSame('array{info?: array{status?: string}, items?: array<int|string, array{name?: string}>, pair: array{1: string}}', $this->shape());
     }
 
     /**
