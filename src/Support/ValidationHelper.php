@@ -779,7 +779,16 @@ final class ValidationHelper
 
         foreach ($args as $arg) {
             if ($scope !== null) {
-                foreach ($this->typeHelper->constantValues($scope->getType($arg)) as $value) {
+                $type      = $scope->getType($arg);
+                $valueType = $type->isArray()->yes() ? $type->getIterableValueType() : $type;
+
+                if (! $valueType->isConstantScalarValue()->yes()) {
+                    $values[] = new MixedType();
+
+                    continue;
+                }
+
+                foreach ($this->typeHelper->constantValues($type) as $value) {
                     $values[] = $value;
                 }
 
@@ -869,7 +878,7 @@ final class ValidationHelper
         }
 
         if (! $expr instanceof Array_) {
-            return [];
+            return [new MixedType()];
         }
 
         $values = [];
@@ -965,7 +974,7 @@ final class ValidationHelper
         }
 
         // With `array`, Laravel checks `in` against each item.
-        $item = $tokens['in'] === [] ? new MixedType() : TypeCombinator::union(...$tokens['in']);
+        $item = $this->arrayInItemType($tokens['in']);
 
         if (in_array('list', $names, true)) {
             return TypeCombinator::intersect(
@@ -986,6 +995,28 @@ final class ValidationHelper
         }
 
         return new MixedType();
+    }
+
+    /** @param list<Type> $values */
+    private function arrayInItemType(array $values): Type
+    {
+        if ($values === []) {
+            return new MixedType();
+        }
+
+        $type = TypeCombinator::union(...$values);
+
+        if (! $type->isString()->yes() || ! $type->isConstantScalarValue()->yes()) {
+            return new MixedType();
+        }
+
+        foreach ($type->getConstantStrings() as $string) {
+            if ($string->getValue() === '' || is_numeric($string->getValue())) {
+                return new MixedType();
+            }
+        }
+
+        return $type;
     }
 
     /** @param Tokens $tokens */

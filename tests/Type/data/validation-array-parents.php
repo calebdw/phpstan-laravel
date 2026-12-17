@@ -33,11 +33,32 @@ function testInOnAnArray(bool $flag, ValidationRule $custom): void
     assertType("list<'a'|'b'>", $validated['list']);
     assertType("array<int|string, 'a'|'b'>", $validated['object']);
     assertType("array<int|string, 'a'|'b'>", $validated['variable']);
-    assertType('array<int|string, 1|2>', $validated['keys']);
+    assertType('array<int|string, mixed>', $validated['keys']);
     assertType("array<int|string, 'a'>|null", $validated['nullable']);
     assertType("'a'|'b'|array<int|string, 'a'|'b'>", $validated['either']);
     assertType("'a'|'b'", $validated['custom']);
     assertType('array<int|string, mixed>', $validated['any']);
+}
+
+function testLooseInComparisons(string $allowed): void
+{
+    $validated = Validator::make([], [
+        'numeric' => 'required|array|in:1,2',
+        'numeric_list' => 'required|list|array|in:1,2',
+        'numeric_strings' => ['required', Rule::array(), Rule::in(['1', '2'])],
+        'mixed' => 'required|array|in:a,1',
+        'empty' => 'required|array|in:',
+        'dynamic' => ['required', Rule::array(), Rule::in([$allowed])],
+        'partly_dynamic' => ['required', Rule::array(), Rule::in(['a', $allowed])],
+    ])->validated();
+
+    assertType('array<int|string, mixed>', $validated['numeric']);
+    assertType('list', $validated['numeric_list']);
+    assertType('array<int|string, mixed>', $validated['numeric_strings']);
+    assertType('array<int|string, mixed>', $validated['mixed']);
+    assertType('array<int|string, mixed>', $validated['empty']);
+    assertType('array<int|string, mixed>', $validated['dynamic']);
+    assertType('array<int|string, mixed>', $validated['partly_dynamic']);
 }
 
 function testSpreadsInTheRulesOfAField(bool $flag): void
@@ -155,4 +176,22 @@ class ArrayParentsRequest extends FormRequest
             'text.*' => 'integer',
         ];
     }
+}
+
+class NumericArrayRequest extends FormRequest
+{
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'ids' => 'required|array|in:1,2',
+            'keys' => ['required', Rule::array(), Rule::in([1, 2])],
+            'partly_dynamic' => ['required', Rule::array(), Rule::in(['a', $this->input('allowed')])],
+        ];
+    }
+}
+
+function testNumericArrayRequest(NumericArrayRequest $request): void
+{
+    assertType('array{ids: array<int|string, mixed>, keys: array<int|string, mixed>, partly_dynamic: array<int|string, mixed>}', $request->validated());
 }
