@@ -1402,9 +1402,12 @@ all optional. A dotted segment that is numeric is an integer key, the way
 PHP casts it, so <code>items.0.id</code> is <code>array{items: array{0: array{id: …}}}</code>.</p>
 <p>With <code>array|in:admin,editor</code>, the allowed values constrain the array's items.
 Laravel compares string representations without converting the returned values,
-so <code>array|in:1,2</code> infers <code>'1'|'2'|int|float|true|Stringable</code> items. Stringable
-objects can match nonnumeric choices too. Only unresolved choices fall back to
-<code>mixed</code>. The rule preserves array structure; a list requires the <code>list</code> rule.</p>
+so <code>array|in:1,2</code> infers <code>1|2|'1'|'2'|float|true</code> items. Integers
+remain literal; floats stay broad because distinct floats can stringify to
+the same allowed value, depending on PHP's precision setting. This inference
+targets scalar input and deliberately excludes Stringable objects and resources
+that standalone validators can also accept. Only unresolved choices fall back
+to <code>mixed</code>. The rule preserves array structure; a list requires the <code>list</code> rule.</p>
 <p>A ternary, around a field's rules or around one rule among them, is read
 on both branches and unioned; the condition is not evaluated, so it can be
 anything. The field is required only when every branch requires it, and a
