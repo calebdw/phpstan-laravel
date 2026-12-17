@@ -67,12 +67,10 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectShapeType;
 use PHPStan\Type\ObjectType;
-use PHPStan\Type\ResourceType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
-use Stringable;
 use Throwable;
 
 use function array_column;
@@ -1023,7 +1021,7 @@ final class ValidationHelper
             return new MixedType();
         }
 
-        $types = [new ObjectType(Stringable::class)];
+        $types = [];
 
         foreach ($type->toString()->getConstantStrings() as $string) {
             $value   = $string->getValue();
@@ -1051,12 +1049,6 @@ final class ValidationHelper
                 $types[] = new ConstantBooleanType(false);
                 $types[] = new NullType();
             }
-
-            if (! str_starts_with($value, 'Resource id #')) {
-                continue;
-            }
-
-            $types[] = new ResourceType();
         }
 
         return TypeCombinator::union(...$types);

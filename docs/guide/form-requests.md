@@ -78,11 +78,12 @@ PHP casts it, so `items.0.id` is `array{items: array{0: array{id: …}}}`.
 
 With `array|in:admin,editor`, the allowed values constrain the array's items.
 Laravel compares string representations without converting the returned values,
-so `array|in:1,2` infers `1|2|'1'|'2'|float|true|Stringable` items. Integers
+so `array|in:1,2` infers `1|2|'1'|'2'|float|true` items. Integers
 remain literal; floats stay broad because distinct floats can stringify to
-the same allowed value, depending on PHP's precision setting. Stringable
-objects can match nonnumeric choices too. Only unresolved choices fall back to
-`mixed`. The rule preserves array structure; a list requires the `list` rule.
+the same allowed value, depending on PHP's precision setting. This inference
+targets scalar input and deliberately excludes Stringable objects and resources
+that standalone validators can also accept. Only unresolved choices fall back
+to `mixed`. The rule preserves array structure; a list requires the `list` rule.
 
 A ternary, around a field's rules or around one rule among them, is read
 on both branches and unioned; the condition is not evaluated, so it can be

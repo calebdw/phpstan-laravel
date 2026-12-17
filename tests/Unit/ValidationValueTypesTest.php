@@ -14,7 +14,6 @@ use Illuminate\Validation\Rule;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use stdClass;
-use Stringable;
 
 use function array_fill_keys;
 use function array_keys;
@@ -90,33 +89,6 @@ class ValidationValueTypesTest extends TestCase
         self::assertSame(
             ['ids' => [false, null, '']],
             $factory->make(['ids' => [false, null, '']], ['ids' => 'required|array|in:'])->validated(),
-        );
-    }
-
-    #[Test]
-    public function it_preserves_stringable_items_accepted_by_array_in_rules(): void
-    {
-        $numeric = new class implements Stringable {
-            public function __toString(): string
-            {
-                return '1';
-            }
-        };
-        $label   = new class implements Stringable {
-            public function __toString(): string
-            {
-                return 'admin';
-            }
-        };
-        $factory = new Factory(new Translator(new ArrayLoader(), 'en'));
-
-        self::assertSame(
-            ['ids' => [$numeric]],
-            $factory->make(['ids' => [$numeric]], ['ids' => 'required|array|in:1,2'])->validated(),
-        );
-        self::assertSame(
-            ['roles' => [$label]],
-            $factory->make(['roles' => [$label]], ['roles' => 'required|array|in:admin,editor'])->validated(),
         );
     }
 
