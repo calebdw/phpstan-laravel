@@ -158,7 +158,7 @@ function inline(Request $request, bool $flag, int $number, string $numeric, bool
     assertType('array{file: string}', $request->validate(['file' => ['required', new Base64File()]]));
 
     // A rule that accepts null is not `nullable`: the other rules still run for null.
-    assertType('array{nullable: string|null, untyped: string|null, blank: string|null, strict: string, parent: array{a?: string}|null}', $request->validate([
+    assertType('array{nullable: string|null, untyped: string|null, blank: string|null, strict: string, parent: string|null}', $request->validate([
         'nullable' => ['present', 'string', Field::any()->nullable()],
         'untyped' => [Field::any()->nullable(), Field::string()->required()],
         'blank' => ['present', new Blank()],
@@ -198,7 +198,7 @@ function inline(Request $request, bool $flag, int $number, string $numeric, bool
     ]));
 
     // Two extensions that read one rule give alternatives.
-    assertType('array{rule?: string, promised: string, types?: int|non-empty-string, nullable?: string|null, sometimes?: string, excluded?: array{a: string}, stripped?: array{a?: string}}', $request->validate([
+    assertType('array{rule?: string, promised: string, types?: int|non-empty-string, nullable?: string|null, sometimes?: string, excluded?: array{a: string}, stripped?: array{a?: string}|non-empty-string}', $request->validate([
         'rule' => Field::string()->required()->token(),
         'promised' => Field::string()->required()->requiredToken(),
         'types' => Field::oneOf([$number])->token(),
