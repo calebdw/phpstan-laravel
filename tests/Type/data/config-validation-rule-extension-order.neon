@@ -1,0 +1,11 @@
+includes:
+    - ../../phpstan-tests.neon
+services:
+    - class: ValidationRuleExtension\ProbeRuleExtension
+      tags: [laravel.validationRuleExtension]
+    - class: ValidationRuleExtension\TypedRuleExtension
+      tags: [laravel.validationRuleExtension]
+    - class: ValidationRuleExtension\TokenRuleExtension
+      tags: [laravel.validationRuleExtension]
+    - class: ValidationRuleExtension\FieldRuleExtension
+      tags: [laravel.validationRuleExtension]

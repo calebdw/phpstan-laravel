@@ -191,10 +191,11 @@ cases where it genuinely would matter.
 
 ## Can I extend the PHP classes?
 
-They are not a public API. The classes in `src/` are implementation and change
-freely in any release; the supported surface is the options, the error
-identifiers and the documented PHPDoc types. If you need something from the
-internals, open an issue describing the goal.
+You can use the ones marked `@api`, to write a [validation rule
+extension](../guide/validation-rule-extensions.md). The other classes in `src/`
+are implementation and change freely in any release; see [backward
+compatibility](../about/backward-compatibility.md) for the supported surface.
+If you need something from the internals, open an issue describing the goal.
 
 ## Is this Larastan?
 

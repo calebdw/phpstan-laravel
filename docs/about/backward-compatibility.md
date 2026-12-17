@@ -58,6 +58,8 @@ it:
 - **Changing what an existing option means.**
 - **Renaming or removing an error identifier**, since identifiers are what you
   ignore against.
+- **Changing a class or interface marked `@api`**, or the service tag that
+  registers an extension, so that code that uses it no longer works.
 - **Raising the minimum PHP or Laravel version.**
 - **Enabling by default a rule that was previously off**, since a configuration
   you have not touched then reports more.
@@ -65,18 +67,23 @@ it:
 Note what is not on that list: the errors better inference finds. A release
 that understands your code more precisely is doing what you installed it to do.
 
-## The PHP classes are not a public API
+## Only PHP classes with `@api` are a public API
 
-The classes in `src/` are implementation. They are not intended to be extended,
-implemented, or instantiated from your own code, and they change freely in any
-release. This is not a limitation peculiar to this package; a PHPStan extension
-is configuration and inference rather than a library you build on.
+The classes and interfaces in `src/` are implementation, unless their PHPDoc
+has `@api`. Without it, they are not intended to be extended, implemented, or
+instantiated from your own code, and they change freely in any release. This is
+not a limitation peculiar to this package; a PHPStan extension is configuration
+and inference rather than a library you build on.
 
 The supported surface is:
 
 - the options under `parameters.laravel` in your PHPStan configuration
 - the error identifiers reported, which you may ignore against
 - the custom PHPDoc types documented in [custom types](../guide/custom-types.md)
+- the classes and interfaces marked `@api`, and the service tag that registers
+  an extension, documented in [validation rule
+  extensions](../guide/validation-rule-extensions.md). A constructor is covered
+  only when it has `@api` itself
 
 If you need something from the internals, open an issue describing the goal
 rather than reaching into a class.

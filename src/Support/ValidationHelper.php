@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\Support;
 
+use CalebDW\PhpstanLaravel\Validation\ValidationRuleContext;
+use CalebDW\PhpstanLaravel\Validation\ValidationRuleExtension;
+use CalebDW\PhpstanLaravel\Validation\ValidationRuleResult;
 use Closure;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -43,6 +46,7 @@ use PHPStan\Analyser\ScopeContext;
 use PHPStan\Analyser\ScopeFactory;
 use PHPStan\DependencyInjection\AutowiredParameter;
 use PHPStan\DependencyInjection\AutowiredService;
+use PHPStan\DependencyInjection\Container;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
@@ -64,6 +68,7 @@ use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerRangeType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectShapeType;
 use PHPStan\Type\ObjectType;
@@ -110,6 +115,7 @@ use const NAN;
  *     min: int|null,
  *     max: int|null,
  *     in: list<Type>,
+ *     accepted: list<Type>,
  *     strippable: bool,
  *     strict: bool
  * }
@@ -127,6 +133,9 @@ final class ValidationHelper
 
     /** @var array<string, Type|null> */
     private array $shapes = [];
+
+    /** Whether the shape that is being built leaves every rule to the parser. */
+    private bool $ignoresExtensions = false;
 
     private bool $stripsUnvalidatedKeys;
 
@@ -147,6 +156,7 @@ final class ValidationHelper
         private CallHelper $callHelper,
         private ContainerHelper $containerHelper,
         private ScopeFactory $scopeFactory,
+        private Container $container,
     ) {
         $this->fileRules = TypeCombinator::union(
             new ObjectType(File::class),
@@ -174,16 +184,41 @@ final class ValidationHelper
             return $this->shapes[$key];
         }
 
+        $finished           = $this->shapes;
+        $ignoresExtensions  = $this->ignoresExtensions;
+        $this->shapes[$key] = null;
+
+        try {
+            // An extension gets the type of its rule, and a rule such as `new Same($this->title)` asks for this
+            // request again. It then gets the shape without the extensions, because PHPStan caches a missing property.
+            if ($this->extensions() !== []) {
+                $this->ignoresExtensions = true;
+                $this->shapes[$key]      = $this->buildShape($class);
+            }
+
+            $this->ignoresExtensions = false;
+            $shape                   = $this->buildShape($class);
+        } finally {
+            // Another request that was built meanwhile can hold a type of the unfinished shape.
+            $this->shapes            = $finished;
+            $this->ignoresExtensions = $ignoresExtensions;
+        }
+
+        return $this->shapes[$key] = $shape;
+    }
+
+    private function buildShape(ClassReflection $class): Type|null
+    {
         $returns = $this->rulesPerReturn($class);
 
         if (array_filter(array_column($returns, 'fields')) === []) {
-            return $this->shapes[$key] = null;
+            return null;
         }
 
-        $shapes                 = array_map($this->shape(...), $returns);
-        $this->properties[$key] = $this->topLevel(...$shapes);
+        $shapes                                  = array_map($this->shape(...), $returns);
+        $this->properties[$class->getCacheKey()] = $this->topLevel(...$shapes);
 
-        return $this->shapes[$key] = TypeCombinator::union(...$shapes);
+        return TypeCombinator::union(...$shapes);
     }
 
     public function propertyType(ClassReflection $class, string $name): Type|null
@@ -193,13 +228,13 @@ final class ValidationHelper
         return $this->properties[$class->getCacheKey()][$name] ?? null;
     }
 
-    public function shapeFromRulesExpr(Expr $expr, Scope $scope): Type|null
+    public function shapeFromRulesExpr(Expr $expr, Scope $scope, CallLike $call): Type|null
     {
         if (! $expr instanceof Array_) {
             return null;
         }
 
-        $rules = $this->rulesFromArray($expr, $scope->getClassReflection(), $scope);
+        $rules = $this->rulesFromArray($expr, $scope->getClassReflection(), $scope, $call);
 
         return $rules['fields'] === [] ? null : $this->shape($rules);
     }
@@ -232,7 +267,7 @@ final class ValidationHelper
     {
         $rules = $call->getArg($name, $position);
 
-        return $rules === null ? null : $this->shapeFromRulesExpr($rules->value, $scope);
+        return $rules === null ? null : $this->shapeFromRulesExpr($rules->value, $scope, $call);
     }
 
     public function validator(Type $shape, bool $concrete = true): Type
@@ -331,21 +366,16 @@ final class ValidationHelper
      *
      * @return Rules
      */
-    private function rulesFromArray(Array_ $array, ClassReflection|null $class, Scope|null $scope = null): array
+    private function rulesFromArray(Array_ $array, ClassReflection|null $class, Scope|null $scope = null, CallLike|null $call = null): array
     {
         $fields   = [];
         $open     = false;
-        $keyScope = $scope;
-        $file     = $class?->getFileName();
-
-        if ($keyScope === null && $class !== null && $file !== null) {
-            $keyScope = $this->scopeFactory->create(ScopeContext::create($file))->enterClass($class);
-        }
+        $keyScope = $scope ?? $this->classScope($class);
 
         foreach ($array->items as $item) {
             if ($item->unpack) {
                 $spread = $item->value instanceof Array_
-                    ? $this->rulesFromArray($item->value, $class, $scope)
+                    ? $this->rulesFromArray($item->value, $class, $scope, $call)
                     : $this->parentRules($item->value, $class);
                 $open   = $open || ($spread['open'] ?? true);
 
@@ -369,7 +399,7 @@ final class ValidationHelper
                 continue;
             }
 
-            $field = $this->fieldFromRules($item->value, $class, $scope);
+            $field = $this->fieldFromRules($item->value, $class, $scope, $call);
 
             foreach ($paths as $path) {
                 $fields[$path] = count($paths) === 1
@@ -379,6 +409,16 @@ final class ValidationHelper
         }
 
         return ['fields' => $fields, 'open' => $open];
+    }
+
+    /** Resolves constants and declared types, and knows no local variables. */
+    private function classScope(ClassReflection|null $class): Scope|null
+    {
+        $file = $class?->getFileName();
+
+        return $class === null || $file === null
+            ? null
+            : $this->scopeFactory->create(ScopeContext::create($file))->enterClass($class);
     }
 
     /**
@@ -423,7 +463,7 @@ final class ValidationHelper
     }
 
     /** @return Field */
-    private function fieldFromRules(Expr $expr, ClassReflection|null $class, Scope|null $scope = null): array
+    private function fieldFromRules(Expr $expr, ClassReflection|null $class, Scope|null $scope, CallLike|null $call): array
     {
         $required   = true;
         $nullable   = false;
@@ -432,7 +472,7 @@ final class ValidationHelper
         $types      = [];
 
         foreach ($this->ruleBranches($expr) as $branch) {
-            $tokens     = $this->ruleTokens($branch, $class, $scope);
+            $tokens     = $this->ruleTokens($branch, $class, $scope, $call);
             $required   = $required
                 && array_intersect($tokens['names'], self::PRESENCE_RULES) !== []
                 && ! in_array('sometimes', $tokens['names'], true);
@@ -445,7 +485,9 @@ final class ValidationHelper
                 continue;
             }
 
-            $types[] = $this->valueType($tokens);
+            $type     = $this->fieldType($tokens);
+            $types[]  = $type;
+            $nullable = $nullable || TypeCombinator::containsNull($type);
         }
 
         return [
@@ -526,13 +568,14 @@ final class ValidationHelper
      *
      * @return Tokens
      */
-    private function ruleTokens(array $rules, ClassReflection|null $class, Scope|null $scope = null): array
+    private function ruleTokens(array $rules, ClassReflection|null $class, Scope|null $scope, CallLike|null $call): array
     {
         $names      = [];
         $enum       = null;
         $min        = null;
         $max        = null;
         $in         = [];
+        $accepted   = [];
         $strippable = false;
         $strict     = false;
 
@@ -582,6 +625,22 @@ final class ValidationHelper
                 continue;
             }
 
+            $result = $this->extensionResult($rule, $class, $scope, $call);
+
+            if ($result !== null) {
+                $accepted[] = $result->type;
+                $names      = [
+                    ...$names,
+                    ...($result->nullable ? ['nullable'] : []),
+                    ...($result->guaranteesPresence ? ['present'] : []),
+                    ...($result->sometimes ? ['sometimes'] : []),
+                    ...($result->mayExclude ? ['exclude_if'] : []),
+                ];
+                $strippable = $strippable || $result->stripsUnvalidatedKeys;
+
+                continue;
+            }
+
             $root      = $this->chainRoot($rule);
             $enumClass = $this->enumClass($root, $class, $scope);
 
@@ -627,9 +686,109 @@ final class ValidationHelper
             'min' => $min,
             'max' => $max,
             'in' => $in,
+            'accepted' => $accepted,
             'strippable' => $strippable,
             'strict' => $strict,
         ];
+    }
+
+    /** @return array<ValidationRuleExtension> */
+    private function extensions(): array
+    {
+        /** @var array<ValidationRuleExtension> $extensions */
+        $extensions = $this->container->getServicesByTag(ValidationRuleExtension::TAG);
+
+        return $extensions;
+    }
+
+    /**
+     * Extensions that read the same rule give alternatives, so a promise needs
+     * all of them and a possibility needs one.
+     */
+    private function extensionResult(Expr $rule, ClassReflection|null $class, Scope|null $scope, CallLike|null $call): ValidationRuleResult|null
+    {
+        $extensions = $this->ignoresExtensions ? [] : $this->extensions();
+
+        if ($extensions === []) {
+            return null;
+        }
+
+        $type    = ($scope ?? $this->classScope($class))?->getType($rule);
+        $context = new ValidationRuleContext(
+            scope: $scope,
+            declaringClass: $scope === null ? $class : null,
+            rulesMethod: $scope === null ? $class?->getNativeMethod('rules') : null,
+            ruleType: $type instanceof MixedType ? null : $type,
+            validationCall: $call,
+        );
+        $result  = null;
+
+        foreach ($extensions as $extension) {
+            $next = $extension->getTypeFromRule($rule, $context);
+
+            if ($next === null || $result === null) {
+                $result ??= $next;
+
+                continue;
+            }
+
+            $result = new ValidationRuleResult(
+                TypeCombinator::union($result->type, $next->type),
+                nullable: $result->nullable || $next->nullable,
+                guaranteesPresence: $result->guaranteesPresence && $next->guaranteesPresence,
+                sometimes: $result->sometimes || $next->sometimes,
+                mayExclude: $result->mayExclude || $next->mayExclude,
+                stripsUnvalidatedKeys: $result->stripsUnvalidatedKeys || $next->stripsUnvalidatedKeys,
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Narrows the type of the rules the parser reads to the values that every
+     * extension result accepts. Types that exclude each other are joined.
+     *
+     * @param Tokens $tokens
+     */
+    private function fieldType(array $tokens): Type
+    {
+        $type = $this->valueType($tokens);
+
+        if ($tokens['accepted'] === []) {
+            return $type;
+        }
+
+        $accepted        = TypeCombinator::intersect(...$tokens['accepted']);
+        $comparesStrings = $tokens['in'] !== []
+            || $tokens['enum'] !== null
+            || array_intersect($tokens['names'], ['integer', 'int']) !== [];
+        $narrowed        = TypeCombinator::intersect(
+            $comparesStrings && ! $accepted instanceof MixedType ? $this->withSameString($type) : $type,
+            $accepted,
+        );
+
+        return $narrowed instanceof NeverType ? TypeCombinator::union($type, ...$tokens['accepted']) : $narrowed;
+    }
+
+    /**
+     * `in`, `enum` and `integer` compare the string of a value: `in:1` is read
+     * as '1', but 1, 1.0 and true pass it too.
+     */
+    private function withSameString(Type $type): Type
+    {
+        $strings = $type->toString();
+        $types   = $type->isConstantScalarValue()->yes() ? [$type, $strings, $strings->toArrayKey()] : [$type];
+
+        foreach ([new ConstantBooleanType(true), new ConstantBooleanType(false), new FloatType()] as $scalar) {
+            if ($strings->isSuperTypeOf($scalar->toString())->no()) {
+                continue;
+            }
+
+            $types[] = $scalar;
+        }
+
+        return TypeCombinator::union(...$types);
     }
 
     private function chainRoot(Expr $expr): Expr
