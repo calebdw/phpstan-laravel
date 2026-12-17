@@ -77,9 +77,10 @@ all optional. A dotted segment that is numeric is an integer key, the way
 PHP casts it, so `items.0.id` is `array{items: array{0: array{id: …}}}`.
 
 With `array|in:admin,editor`, the allowed values constrain the array's items.
-Numeric, empty, or unresolved allowed values leave the item type as `mixed`:
-Laravel compares their string representations without converting the returned
-values. Array and list structure is preserved.
+Laravel compares string representations without converting the returned values,
+so `array|in:1,2` infers `'1'|'2'|int|float|true|Stringable` items. Stringable
+objects can match nonnumeric choices too. Only unresolved choices fall back to
+`mixed`. The rule preserves array structure; a list requires the `list` rule.
 
 A ternary, around a field's rules or around one rule among them, is read
 on both branches and unioned; the condition is not evaluated, so it can be

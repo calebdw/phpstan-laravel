@@ -53,6 +53,7 @@ use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
+use PHPStan\Type\Constant\ConstantBooleanType;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ConstantTypeHelper;
@@ -65,10 +66,12 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectShapeType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\ResourceType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
+use Stringable;
 use Throwable;
 
 use function array_column;
@@ -974,7 +977,13 @@ final class ValidationHelper
         }
 
         // With `array`, Laravel checks `in` against each item.
-        $item = $this->arrayInItemType($tokens['in']);
+        $values = $tokens['in'];
+
+        if ($values === [] && in_array('in', $names, true)) {
+            $values[] = new ConstantStringType('');
+        }
+
+        $item = $this->arrayInItemType($values);
 
         if (in_array('list', $names, true)) {
             return TypeCombinator::intersect(
@@ -1006,17 +1015,38 @@ final class ValidationHelper
 
         $type = TypeCombinator::union(...$values);
 
-        if (! $type->isString()->yes() || ! $type->isConstantScalarValue()->yes()) {
+        if (! $type->isConstantScalarValue()->yes()) {
             return new MixedType();
         }
 
-        foreach ($type->getConstantStrings() as $string) {
-            if ($string->getValue() === '' || is_numeric($string->getValue())) {
-                return new MixedType();
+        $types = [new ObjectType(Stringable::class)];
+
+        foreach ($type->toString()->getConstantStrings() as $string) {
+            $value   = $string->getValue();
+            $types[] = $string;
+
+            if (is_numeric($value)) {
+                $types[] = new IntegerType();
+                $types[] = new FloatType();
+            } elseif (in_array($value, ['INF', '-INF', 'NAN'], true)) {
+                $types[] = new FloatType();
             }
+
+            if ($value === '1') {
+                $types[] = new ConstantBooleanType(true);
+            } elseif ($value === '') {
+                $types[] = new ConstantBooleanType(false);
+                $types[] = new NullType();
+            }
+
+            if (! str_starts_with($value, 'Resource id #')) {
+                continue;
+            }
+
+            $types[] = new ResourceType();
         }
 
-        return $type;
+        return TypeCombinator::union(...$types);
     }
 
     /** @param Tokens $tokens */
