@@ -1396,9 +1396,15 @@ can be read, there is no shape.</p>
 </span></code></pre></div>
 <p>A wildcard keeps whatever keys were submitted, because Laravel does not
 reindex them: <code>tags.*</code> is <code>array&lt;int|string, string&gt;</code> rather than a list.
-Laravel's own <code>list</code> rule on the parent narrows it back to one. A dotted
-segment that is numeric is an integer key, the way PHP casts it, so
-<code>items.0.id</code> is <code>array{items: array{0: array{id: …}}}</code>.</p>
+Laravel's own <code>list</code> rule on the parent narrows it back to one, unless
+<code>validated()</code> can leave an item out, such as an item whose child rules are
+all optional. A dotted segment that is numeric is an integer key, the way
+PHP casts it, so <code>items.0.id</code> is <code>array{items: array{0: array{id: …}}}</code>.</p>
+<p>With <code>array|in:admin,editor</code>, the allowed values constrain the array's items.
+Laravel compares string representations without converting the returned values,
+so <code>array|in:1,2</code> infers <code>'1'|'2'|int|float|true|Stringable</code> items. Stringable
+objects can match nonnumeric choices too. Only unresolved choices fall back to
+<code>mixed</code>. The rule preserves array structure; a list requires the <code>list</code> rule.</p>
 <p>A ternary, around a field's rules or around one rule among them, is read
 on both branches and unioned; the condition is not evaluated, so it can be
 anything. The field is required only when every branch requires it, and a
