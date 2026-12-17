@@ -54,6 +54,7 @@ use PHPStan\Type\ArrayType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantBooleanType;
+use PHPStan\Type\Constant\ConstantFloatType;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ConstantTypeHelper;
@@ -92,6 +93,9 @@ use function is_string;
 use function str_contains;
 use function str_starts_with;
 use function strtolower;
+
+use const INF;
+use const NAN;
 
 /**
  * @phpstan-type Field array{
@@ -1026,10 +1030,19 @@ final class ValidationHelper
             $types[] = $string;
 
             if (is_numeric($value)) {
-                $types[] = new IntegerType();
+                $integer = (int) $value;
+
+                if ((string) $integer === $value) {
+                    $types[] = new ConstantIntegerType($integer);
+                }
+
                 $types[] = new FloatType();
             } elseif (in_array($value, ['INF', '-INF', 'NAN'], true)) {
-                $types[] = new FloatType();
+                $types[] = new ConstantFloatType(match ($value) {
+                    'INF' => INF,
+                    '-INF' => -INF,
+                    'NAN' => NAN,
+                });
             }
 
             if ($value === '1') {

@@ -18,6 +18,7 @@ use Stringable;
 
 use function array_fill_keys;
 use function array_keys;
+use function ini_set;
 
 class ValidationValueTypesTest extends TestCase
 {
@@ -117,6 +118,27 @@ class ValidationValueTypesTest extends TestCase
             ['roles' => [$label]],
             $factory->make(['roles' => [$label]], ['roles' => 'required|array|in:admin,editor'])->validated(),
         );
+    }
+
+    #[Test]
+    public function it_accepts_distinct_floats_with_the_same_string_representation(): void
+    {
+        $precision = ini_set('precision', '14');
+        self::assertNotFalse($precision);
+
+        try {
+            $factory = new Factory(new Translator(new ArrayLoader(), 'en'));
+            $values  = [1.0000000000000002, 2.0000000000000004];
+
+            self::assertSame('1', (string) $values[0]);
+            self::assertSame('2', (string) $values[1]);
+            self::assertSame(
+                ['ids' => $values],
+                $factory->make(['ids' => $values], ['ids' => 'required|array|in:1,2'])->validated(),
+            );
+        } finally {
+            ini_set('precision', $precision);
+        }
     }
 
     /**

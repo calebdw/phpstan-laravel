@@ -78,7 +78,9 @@ PHP casts it, so `items.0.id` is `array{items: array{0: array{id: …}}}`.
 
 With `array|in:admin,editor`, the allowed values constrain the array's items.
 Laravel compares string representations without converting the returned values,
-so `array|in:1,2` infers `'1'|'2'|int|float|true|Stringable` items. Stringable
+so `array|in:1,2` infers `1|2|'1'|'2'|float|true|Stringable` items. Integers
+remain literal; floats stay broad because distinct floats can stringify to
+the same allowed value, depending on PHP's precision setting. Stringable
 objects can match nonnumeric choices too. Only unresolved choices fall back to
 `mixed`. The rule preserves array structure; a list requires the `list` rule.
 

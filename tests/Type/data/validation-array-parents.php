@@ -33,7 +33,7 @@ function testInOnAnArray(bool $flag, ValidationRule $custom): void
     assertType("list<'a'|'b'|Stringable>", $validated['list']);
     assertType("array<int|string, 'a'|'b'|Stringable>", $validated['object']);
     assertType("array<int|string, 'a'|'b'|Stringable>", $validated['variable']);
-    assertType("array<int|string, '1'|'2'|float|int|Stringable|true>", $validated['keys']);
+    assertType("array<int|string, 1|2|'1'|'2'|float|Stringable|true>", $validated['keys']);
     assertType("array<int|string, 'a'|Stringable>|null", $validated['nullable']);
     assertType("'a'|'b'|array<int|string, 'a'|'b'|Stringable>", $validated['either']);
     assertType("'a'|'b'", $validated['custom']);
@@ -52,17 +52,23 @@ function testLooseInComparisons(string $allowed): void
         'partly_dynamic' => ['required', Rule::array(), Rule::in(['a', $allowed])],
         'nonfinite' => 'required|array|in:INF,-INF,NAN',
         'resource' => 'required|array|in:Resource id #1',
+        'negative_zero' => 'required|array|in:-1,0',
+        'formatted' => 'required|array|in:01,+1,1.0',
+        'two' => 'required|array|in:2',
     ])->validated();
 
-    assertType("array<int|string, '1'|'2'|float|int|Stringable|true>", $validated['numeric']);
-    assertType("list<'1'|'2'|float|int|Stringable|true>", $validated['numeric_list']);
-    assertType("array<int|string, '1'|'2'|float|int|Stringable|true>", $validated['numeric_strings']);
-    assertType("array<int|string, '1'|'a'|float|int|Stringable|true>", $validated['mixed']);
+    assertType("array<int|string, 1|2|'1'|'2'|float|Stringable|true>", $validated['numeric']);
+    assertType("list<1|2|'1'|'2'|float|Stringable|true>", $validated['numeric_list']);
+    assertType("array<int|string, 1|2|'1'|'2'|float|Stringable|true>", $validated['numeric_strings']);
+    assertType("array<int|string, 1|'1'|'a'|float|Stringable|true>", $validated['mixed']);
     assertType("array<int|string, ''|Stringable|false|null>", $validated['empty']);
     assertType('array<int|string, mixed>', $validated['dynamic']);
     assertType('array<int|string, mixed>', $validated['partly_dynamic']);
-    assertType("array<int|string, '-INF'|'INF'|'NAN'|float|Stringable>", $validated['nonfinite']);
+    assertType("array<int|string, -INF|INF|NAN|'-INF'|'INF'|'NAN'|Stringable>", $validated['nonfinite']);
     assertType("array<int|string, 'Resource id #1'|resource|Stringable>", $validated['resource']);
+    assertType("array<int|string, -1|0|'-1'|'0'|float|Stringable>", $validated['negative_zero']);
+    assertType("array<int|string, '+1'|'01'|'1.0'|float|Stringable>", $validated['formatted']);
+    assertType("array<int|string, 2|'2'|float|Stringable>", $validated['two']);
 }
 
 function testSpreadsInTheRulesOfAField(bool $flag): void
@@ -197,5 +203,5 @@ class NumericArrayRequest extends FormRequest
 
 function testNumericArrayRequest(NumericArrayRequest $request): void
 {
-    assertType("array{ids: array<int|string, '1'|'2'|float|int|Stringable|true>, keys: array<int|string, '1'|'2'|float|int|Stringable|true>, partly_dynamic: array<int|string, mixed>}", $request->validated());
+    assertType("array{ids: array<int|string, 1|2|'1'|'2'|float|Stringable|true>, keys: array<int|string, 1|2|'1'|'2'|float|Stringable|true>, partly_dynamic: array<int|string, mixed>}", $request->validated());
 }
