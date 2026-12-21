@@ -43,3 +43,17 @@ final class Post extends Model
         assertType('Carbon\CarbonImmutable', $this->asDateTime($value));
     }
 }
+
+final class LegacyRequest extends Request
+{
+    /** @return \Carbon\Carbon|null */
+    public function date($key, $format = null, $tz = null)
+    {
+        return null;
+    }
+}
+
+function override(LegacyRequest $request): void
+{
+    assertType('Carbon\Carbon|null', $request->date('starts_at'));
+}
