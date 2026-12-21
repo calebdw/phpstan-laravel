@@ -138,6 +138,30 @@ services:
   - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\PaginatorGetCollectionExtension
     arguments: {class: Illuminate\Pagination\AbstractCursorPaginator}
     tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\Console\Scheduling\Event}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\Database\Eloquent\Model}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\Http\Request}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\Support\Fluent}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\Support\Stringable}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\Support\UriQueryString}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\Support\ValidatedInput}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
+    arguments: {class: Illuminate\View\ComponentAttributeBag}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
 
 attributeServicesDirectories:
   - src
