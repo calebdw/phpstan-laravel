@@ -10,6 +10,7 @@ use CalebDW\PhpstanLaravel\Schema\ModelSchema;
 use CalebDW\PhpstanLaravel\Schema\SchemaDependencyTracker;
 use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use CalebDW\PhpstanLaravel\Types\GenericModelPropertyType;
+use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\NeverType;
@@ -28,6 +29,31 @@ use function sprintf;
 
 class GenericModelPropertyTypeTest extends PHPStanTestCase
 {
+    #[DataProvider('dataStringAcceptance')]
+    public function testStringAcceptance(string $description, bool $accepted, string $superType): void
+    {
+        $property = self::genericPropertyType(User::class);
+        $type     = self::getContainer()->getByType(TypeStringResolver::class)->resolve($description);
+
+        self::assertSame($accepted, $property->accepts($type, strictTypes: true)->yes());
+        self::assertSame($superType, $property->isSuperTypeOf($type)->result->describe());
+    }
+
+    /** @return iterable<string, array{string, bool, string}> */
+    public static function dataStringAcceptance(): iterable
+    {
+        foreach (['string', 'non-empty-string', 'non-falsy-string', 'numeric-string', 'lowercase-string', 'uppercase-string', 'literal-string', 'class-string'] as $type) {
+            yield $type => [$type, true, 'Maybe'];
+        }
+
+        yield 'valid constant' => ["'name'", true, 'Yes'];
+        yield 'invalid constant' => ["'foo'", false, 'No'];
+        yield 'valid constant union' => ["'name'|'email'", true, 'Yes'];
+        yield 'partly invalid constant union' => ["'name'|'foo'", false, 'Maybe'];
+        yield 'integer' => ['int', false, 'No'];
+        yield 'nullable string' => ['string|null', false, 'Maybe'];
+    }
+
     #[DataProvider('dataEquals')]
     public function testEquals(callable $types, bool $expected): void
     {
