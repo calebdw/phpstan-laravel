@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\StaticMethods;
 
+use CalebDW\PhpstanLaravel\Support\DateHelper;
 use Illuminate\Support\Facades\Date;
 use PhpParser\Node\Expr\StaticCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\DynamicStaticMethodReturnTypeExtension;
-use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-
-use function now;
 
 #[AutowiredService]
 final class DateExtension implements DynamicStaticMethodReturnTypeExtension
@@ -44,6 +42,10 @@ final class DateExtension implements DynamicStaticMethodReturnTypeExtension
         'yesterday' => false,
     ];
 
+    public function __construct(private DateHelper $dateHelper)
+    {
+    }
+
     public function getClass(): string
     {
         return Date::class;
@@ -56,7 +58,7 @@ final class DateExtension implements DynamicStaticMethodReturnTypeExtension
 
     public function getTypeFromStaticMethodCall(MethodReflection $methodReflection, StaticCall $methodCall, Scope $scope): Type
     {
-        $dateType = new ObjectType(now()::class);
+        $dateType = $this->dateHelper->getType();
 
         if (self::METHODS[$methodReflection->getName()] === true) {
             return TypeCombinator::addNull($dateType);

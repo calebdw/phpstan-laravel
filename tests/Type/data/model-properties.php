@@ -17,10 +17,10 @@ use App\UlidModel;
 use App\UuidModel;
 use App\Thread;
 use App\User;
-use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Casts\AsStringable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Stringable;
 
@@ -89,7 +89,7 @@ function test(
 
     assertType('int<0, max>', $user->id);
     assertType('bool', $user->blocked);
-    assertType('Carbon\Carbon|null', $user->created_at);
+    assertType('Illuminate\Support\Carbon|null', $user->created_at);
     assertType('string|null', $user->updated_at);
     assertType('array', $user->meta);
     assertType('string', $account->active);

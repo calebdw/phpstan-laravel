@@ -11,14 +11,35 @@ $user->emial;      // Access to an undefined property App\User::$emial
 ```
 
 A nullable column produces a nullable type, and a date column resolves to
-whichever Carbon class your application is configured to use, so a nullable
-`created_at` is `Carbon\Carbon|null` rather than a bare `Carbon`.
+whichever Carbon class your application is configured to use. By default, a
+nullable `created_at` is `Illuminate\Support\Carbon|null`. The `date` and
+`datetime` casts use that same class; explicit `immutable_date` and
+`immutable_datetime` casts resolve to `Carbon\CarbonImmutable`.
 
 The rest of a model's metadata---casts, appends, dates, key type, incrementing,
 fillable, table name---is read from an instantiated model rather than from the
 class, so Laravel's own boot sequence runs and anything a trait contributes is
 visible. A cast registered by a trait in a third-party package is understood for
 the same reason `HasUlids` is.
+
+## Date factory types
+
+The date class configured during [application boot](booting.md) also determines
+the return types of `now()`, `today()`, the `Date` facade's supported factory
+methods, and these framework methods:
+
+- `date()` on requests, validated input, fluent objects, URI query strings and
+  component attribute bags
+- `Model::freshTimestamp()`, `Model::asDate()` and `Model::asDateTime()`
+- `Stringable::toDate()` and scheduled events' `nextRunDate()`
+
+For example, configuring `Date::use(CarbonImmutable::class)` in a service
+provider makes `$request->date('starts_at')` return `CarbonImmutable|null` and
+`$user->freshTimestamp()` return `CarbonImmutable`. Nullable returns stay
+nullable, and subclass overrides keep their declared return types.
+
+This uses the bootstrapped date factory, not `Date::use()` calls within the
+code being analysed.
 
 ## Laravel IDE Helper
 

@@ -43,6 +43,7 @@ final class ModelPropertyHelper
         private TypeStringResolver $stringResolver,
         private ModelSchema $modelSchema,
         private ModelCastHelper $modelCastHelper,
+        private DateHelper $dateHelper,
         private ModelHelper $modelHelper,
         private ReflectionHelper $reflectionHelper,
         private SchemaDependencyTracker $schemaDependencyTracker,
@@ -125,7 +126,7 @@ final class ModelPropertyHelper
                 $this->stringResolver->resolve($column->writeableType),
             );
         } elseif ($this->hasDate($modelInstance, $propertyName)) {
-            $readableType = $writableType = $this->modelCastHelper->getDateType();
+            $readableType = $writableType = $this->dateHelper->getType();
         } elseif (in_array($column->readableType, ['enum', 'set'], true)) {
             if ($column->options === null || count($column->options) < 1) {
                 $readableType = $writableType = new StringType();

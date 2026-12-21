@@ -59,8 +59,8 @@ function test(DateColumns $model): void
     $model->immutable_datetime ??= new DateTime();
     $model->deleted_at ??= new DateTime();
 
-    assertType('Carbon\Carbon', $model->date);
-    assertType('Carbon\Carbon', $model->datetime);
+    assertType('Illuminate\Support\Carbon', $model->date);
+    assertType('Illuminate\Support\Carbon', $model->datetime);
     assertType('Carbon\CarbonImmutable', $model->immutable_date);
     assertType('Carbon\CarbonImmutable', $model->immutable_datetime);
     assertType('array{raw: string|null}|null', $model->created_at);

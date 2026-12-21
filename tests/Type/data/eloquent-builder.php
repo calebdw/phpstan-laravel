@@ -369,7 +369,7 @@ function test(
     assertType('int<0, max>', User::query()->soleValue('id'));
     assertType('string', User::query()->valueOrFail('name'));
     assertType('int<0, max>', User::query()->valueOrFail('id'));
-    assertType('Carbon\Carbon|null', User::query()->valueOrFail('email_verified_at'));
+    assertType('Illuminate\Support\Carbon|null', User::query()->valueOrFail('email_verified_at'));
 
     assertType('int', User::query()->restore());
     assertType('Illuminate\Database\Eloquent\Builder<App\User>', User::query()->joinSub(
