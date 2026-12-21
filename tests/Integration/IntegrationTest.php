@@ -280,6 +280,16 @@ class IntegrationTest extends PHPStanTestCase
             true,
         ];
 
+        yield 'model-property-accessory-strings' => [
+            __DIR__ . '/data/model-property-accessory-strings.php',
+            [
+                23 => ['Parameter #1 $column of method Illuminate\Database\Eloquent\Builder<App\User>::where() expects array<int|model property of App\User, mixed>|(Closure(Illuminate\Database\Query\Builder): mixed)|Illuminate\Contracts\Database\Query\Expression|model property of App\User, \'users.foo\' given.'],
+                24 => ['Parameter #1 $column of method Illuminate\Database\Eloquent\Builder<App\User>::where() expects array<int|model property of App\User, mixed>|(Closure(Illuminate\Database\Query\Builder): mixed)|Illuminate\Contracts\Database\Query\Expression|model property of App\User, \'foo\' given.'],
+                34 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Model::fill() expects array<model property of App\User, mixed>, array<string, mixed> given.'],
+            ],
+            true,
+        ];
+
         yield [
             __DIR__ . '/data/model-property-model.php',
             [
