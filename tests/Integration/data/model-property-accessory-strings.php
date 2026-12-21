@@ -23,3 +23,13 @@ function test(Builder $builder, string $column, string $nonEmptyColumn, string $
     $builder->where("{$usersTable}.foo", 'foo');
     $builder->where('foo', 'foo');
 }
+
+/**
+ * @param array<non-empty-string, mixed> $unknownKeys
+ * @param array<'foo'|'name', mixed> $knownKeys
+ */
+function arrayKeys(User $user, array $unknownKeys, array $knownKeys): void
+{
+    $user->fill($unknownKeys);
+    $user->fill($knownKeys);
+}
