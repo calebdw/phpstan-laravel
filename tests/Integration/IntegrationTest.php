@@ -293,11 +293,25 @@ class IntegrationTest extends PHPStanTestCase
             ],
         ];
 
-        yield [
+        yield 'factory-properties' => [
             __DIR__ . '/data/model-property-model-factory.php',
             [
                 7 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Factories\Factory<App\User>::createOne() expects array<model property of App\User, mixed>|(callable(array<string, mixed>): array<string, mixed>), array{foo: \'bar\'} given.'],
+                8 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Factories\Factory<App\User>::createQuietly() expects array<model property of App\User, mixed>|(callable(array<string, mixed>): array<string, mixed>), array{foo: \'bar\'} given.'],
             ],
+            true,
+        ];
+
+        yield 'belongs-to-many-properties' => [
+            __DIR__ . '/data/model-property-belongs-to-many.php',
+            [
+                4 => ['Parameter #2 $columns of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::findSole() expects array<int, \'*\'|model property of App\Role>, array{\'foo\'} given.'],
+                5 => ['Parameter #2 $columns of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::findOr() expects \'*\'|array<int, \'*\'|model property of App\Role>|(Closure(): null)|model property of App\Role, array{\'foo\'} given.'],
+                6 => ['Parameter #2 $columns of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::findOr() expects \'*\'|array<int, \'*\'|model property of App\Role>|(Closure(): null)|model property of App\Role, \'foo\' given.'],
+                7 => ['Parameter #1 $columns of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::firstOr() expects (Closure(): null)|list<\'*\'|model property of App\Role>, array{\'foo\'} given.'],
+                8 => ['Parameter #1 $records of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::createMany() expects iterable<array<model property of App\Role, mixed>>, array<int, array<string, string>> given.'],
+            ],
+            true,
         ];
 
         yield [
