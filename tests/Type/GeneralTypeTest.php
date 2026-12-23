@@ -113,6 +113,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-class-properties.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-factories.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-factory-generics.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/model-keyed-chunks.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-property-create-find.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-fill.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-template-class-string.php');
