@@ -53,9 +53,9 @@ function facadeMacros(): void
 
 function staticMacros(): void
 {
-    assertType('string', Arr::plainClosureMacro());
-    assertType('string', Str::plainClosureMacro());
-    assertType('string', Number::plainClosureMacro());
-    assertType('string', Benchmark::plainClosureMacro());
-    assertType('string', Rule::plainClosureMacro());
+    assertType("'x'", Arr::plainClosureMacro());
+    assertType("'x'", Str::plainClosureMacro());
+    assertType("'x'", Number::plainClosureMacro());
+    assertType("'x'", Benchmark::plainClosureMacro());
+    assertType("'x'", Rule::plainClosureMacro());
 }

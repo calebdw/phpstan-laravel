@@ -8,4 +8,4 @@ use App\Post;
 
 use function PHPStan\Testing\assertType;
 
-assertType('string', Post::modelBoundMacro());
+assertType('class-string<App\Post>&literal-string', Post::modelBoundMacro());

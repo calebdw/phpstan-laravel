@@ -21,7 +21,7 @@ function queries(): void
     assertType('11|22', UnionRecord::query()->count());
     assertType('bool', UnionRecord::query()->exists());
     assertType('int', Record::query()->toBase()->customScalar(1));
-    assertType('int|string', UnionRecord::query()->toBase()->customScalar(1));
+    assertType('int|decimal-int-string', UnionRecord::query()->toBase()->customScalar(1));
     assertType('CustomQueryBuilder\CustomBuilder<CustomQueryBuilder\Record>', Record::query()->customScalar(1));
     assertType('CustomQueryBuilder\UnionBuilder<CustomQueryBuilder\UnionRecord>', UnionRecord::query()->customScalar(1));
     assertType('CustomQueryBuilder\Record|null', Record::customScalar(1)->first());

@@ -19,6 +19,15 @@ final class AppServiceProvider extends ServiceProvider
 The closure supplies the parameters and return type. In this example PHPStan
 understands `$collection->active()` as returning a `Collection`.
 
+When a registered closure has an unambiguous source location, the extension also
+asks PHPStan to infer its body with `$this` bound to the macro's class. Receiver
+templates are retained, so a macro returning `$this->first()` can return
+`User|null` on a `Collection<int, User>`, even with a declared `mixed` return.
+
+Closures that capture variables, share their source lines with another closure,
+or cannot be read from a file fall back to their reflected signatures. Recursive
+macro lookups also use that fallback. Macros are not executed to infer a type.
+
 Registration has to run while the application boots. A macro registered inside
 a test helper, controller action, queued job or conditional that is false during
 analysis cannot be discovered. Add an `@method` annotation to the class in that

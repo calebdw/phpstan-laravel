@@ -11,9 +11,11 @@ use PHPStan\Reflection\FunctionVariant;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\ClosureType;
+use PHPStan\Type\Generic\TemplateType;
 use PHPStan\Type\Generic\TemplateTypeMap;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeTraverser;
 
 use function array_key_exists;
 
@@ -87,8 +89,28 @@ final class MacroMethodReflection implements MethodReflection
     public function getVariants(): array
     {
         return [
-            new FunctionVariant(TemplateTypeMap::createEmpty(), null, $this->closureType->getParameters(), $this->closureType->isVariadic(), $this->closureType->getReturnType()),
+            new FunctionVariant(TemplateTypeMap::createEmpty(), null, $this->closureType->getParameters(), $this->closureType->isVariadic(), $this->returnType()),
         ];
+    }
+
+    private function returnType(): Type
+    {
+        return TypeTraverser::map($this->closureType->getReturnType(), function (Type $type, callable $traverse): Type {
+            if (! $type instanceof TemplateType || ! $type->isArgument()) {
+                return $traverse($type);
+            }
+
+            $scope = $type->getScope();
+
+            if ($scope->getClassName() === null || $scope->getFunctionName() !== null) {
+                return $type;
+            }
+
+            return $this->classReflection
+                ->getAncestorWithClassName($scope->getClassName())
+                ?->getTemplateTypeMap()
+                ->getType($type->getName()) ?? $type;
+        });
     }
 
     public function getDeprecatedDescription(): string|null

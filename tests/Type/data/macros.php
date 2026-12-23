@@ -38,9 +38,9 @@ function test(): void
     assertType('App\PostBuilder', PostBuilder::globalCustomDatabaseQueryMacro(b: 99));
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', User::first()->accounts()->globalCustomDatabaseQueryMacro(b: 99));
 
-    assertType('int', Route::facadeMacro());
-    assertType('int', Auth::sessionGuardMacro());
-    assertType('int', Auth::requestGuardMacro());
+    assertType('5', Route::facadeMacro());
+    assertType('5', Auth::sessionGuardMacro());
+    assertType('5', Auth::requestGuardMacro());
 
     assertType('string', collect([])->customCollectionMacro());
     assertType('string', Collection::customCollectionMacro());

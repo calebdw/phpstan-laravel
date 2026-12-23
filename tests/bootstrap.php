@@ -72,6 +72,30 @@ Collection::macro('plainClosureMacro', function (): string {
     return 'x';
 });
 
+Collection::macro('bodyLiteral', fn () => 'literal');
+Collection::macro('bodyFirst', fn (): mixed => $this->first());
+Collection::macro('bodyTake', function (): Collection {
+    return $this->take(2);
+});
+Collection::macro('bodyArray', function (): array {
+    return $this->all();
+});
+Collection::macro('bodyKeys', fn () => $this->keys());
+Collection::macro('bodyRecursive', fn ($n) => $n ? $this->bodyRecursive($n - 1) : 'done');
+Collection::macro('bodyAmbiguousA', fn () => 1); Collection::macro('bodyAmbiguousB', fn () => 'b');
+Collection::macro('bodyNested', fn () => fn () => 'nested');
+Collection::macro('bodyFirstClass', strlen(...));
+
+$captured = ['key' => 1];
+Collection::macro('bodyCaptured', function () use ($captured): array {
+    return $captured;
+});
+
+Builder::macro('bodyModel', fn () => $this->first());
+Builder::macro('bodyBuilder', function (): Builder {
+    return $this->where('id', 1);
+});
+
 
 Cache::macro('rememberIf', static fn ($cond, $key, $ttl, $callback): mixed => $cond ? Cache::remember($key, $ttl, $callback) : $callback());
 
