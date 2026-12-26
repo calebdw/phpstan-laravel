@@ -38,6 +38,7 @@ class CreateUsersTable extends Migration
             $table->unknownColumnType('unknown_column');
             $table->rememberToken();
             $table->enum('enum_status', ['active', 'inactive', 'don\'t know']);
+            $table->set('set_flags', ['a', 'b']);
             $table->string('basic_enum');
             $table->string('backed_enum');
             $table->string('castable_with_argument');

@@ -215,7 +215,7 @@ function test(
         return [$user->name => $user->email];
     }));
 
-    assertType('mixed', (new User())->where('email', 1)->max('email'));
+    assertType('string|null', (new User())->where('email', 1)->max('email'));
     assertType('bool', (new User())->where('email', 1)->exists());
     assertType('Illuminate\Database\Eloquent\Builder<App\User>', User::with('accounts')->whereNull('name'));
     assertType('Illuminate\Database\Eloquent\Builder<App\User>', User::with('accounts')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Support;
 
 use CalebDW\PhpstanLaravel\Reflection\ModelPropertyReflection;
+use CalebDW\PhpstanLaravel\Schema\Column;
 use CalebDW\PhpstanLaravel\Schema\ModelSchema;
 use CalebDW\PhpstanLaravel\Schema\SchemaDependencyTracker;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -14,6 +15,7 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Constant\ConstantStringType;
+use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
@@ -24,7 +26,6 @@ use PHPStan\Type\TypeCombinator;
 use function array_keys;
 use function array_map;
 use function assert;
-use function count;
 use function in_array;
 use function method_exists;
 
@@ -127,14 +128,7 @@ final class ModelPropertyHelper
         } elseif ($this->hasDate($modelInstance, $propertyName)) {
             $readableType = $writableType = $this->modelCastHelper->getDateType();
         } elseif (in_array($column->readableType, ['enum', 'set'], true)) {
-            if ($column->options === null || count($column->options) < 1) {
-                $readableType = $writableType = new StringType();
-            } else {
-                $readableType = $writableType = TypeCombinator::union(...array_map(
-                    static fn ($option) => new ConstantStringType($option),
-                    $column->options,
-                ));
-            }
+            $readableType = $writableType = $this->optionsType($column);
         } else {
             $readableType = $this->stringResolver->resolve($column->readableType);
             $writableType = $this->stringResolver->resolve($column->writeableType);
@@ -150,6 +144,57 @@ final class ModelPropertyHelper
         }
 
         return new ModelPropertyReflection($classReflection, $readableType, $writableType);
+    }
+
+    /**
+     * Resolves what min() and max() read from a column, before any cast runs.
+     * Null when the column is unknown or its type is.
+     */
+    public function getAggregateType(ClassReflection $classReflection, string $columnName): Type|null
+    {
+        if (! $classReflection->is(Model::class) || $classReflection->isAbstract()) {
+            return null;
+        }
+
+        $this->schemaDependencyTracker->trackModel($classReflection);
+
+        $modelInstance = $this->modelHelper->getModelInstance($classReflection);
+
+        if ($modelInstance === null) {
+            return null;
+        }
+
+        if (! $this->modelSchema->hasModelColumn($modelInstance, $columnName)) {
+            return $columnName === $modelInstance->getKeyName()
+                ? $this->stringResolver->resolve($modelInstance->getKeyType())
+                : null;
+        }
+
+        $column = $this->modelSchema->getModelColumn($modelInstance, $columnName);
+
+        return match ($column->readableType) {
+            'mixed' => null,
+            'enum' => $this->optionsType($column),
+            // A set can hold several options at once, as in 'a,b'.
+            'set' => new StringType(),
+            // A database without a boolean type stores 0 and 1.
+            'bool' => new IntegerType(),
+            // The schema reads a decimal as float. Drivers return it as a string, or as an int when it is whole.
+            'float' => $this->stringResolver->resolve('float|int|numeric-string'),
+            default => $this->stringResolver->resolve($column->readableType),
+        };
+    }
+
+    private function optionsType(Column $column): Type
+    {
+        if ($column->options === null || $column->options === []) {
+            return new StringType();
+        }
+
+        return TypeCombinator::union(...array_map(
+            static fn ($option) => new ConstantStringType($option),
+            $column->options,
+        ));
     }
 
     /** Determine if the model has a property accessor. */
