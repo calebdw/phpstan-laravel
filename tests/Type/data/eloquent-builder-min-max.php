@@ -22,6 +22,7 @@ function test(Builder $users): void
     assertType('string|null', $users->max('name'));
     assertType('string|null', User::query()->where('id', 1)->max('email'));
     assertType("'active'|'don\'t know'|'inactive'|null", $users->min('enum_status'));
+    assertType('string|null', $users->max('set_flags'));
 }
 
 /**

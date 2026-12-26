@@ -174,7 +174,9 @@ final class ModelPropertyHelper
 
         return match ($column->readableType) {
             'mixed' => null,
-            'enum', 'set' => $this->optionsType($column),
+            'enum' => $this->optionsType($column),
+            // A set can hold several options at once, as in 'a,b'.
+            'set' => new StringType(),
             // A database without a boolean type stores 0 and 1.
             'bool' => new IntegerType(),
             // The schema reads a decimal as float. Drivers return it as a string, or as an int when it is whole.
