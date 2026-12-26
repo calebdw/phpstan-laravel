@@ -25,6 +25,7 @@ use function PHPStan\Testing\assertType;
  * @param  Collection<string, int>  $stats
  * @param  array{items: list<array{name: string}>}  $items
  * @param  'name'|'email'  $field
+ * @param  array<int, string|null>  $byId
  */
 function test(
     array $nested,
@@ -44,6 +45,9 @@ function test(
     string $field,
     string|null $maybeKey,
     Dto $dto,
+    array $byId,
+    int $id,
+    int|null $maybeId,
 ): void {
     assertType('array{user: array{name: string, email?: string}}', data_get($nested, null));
     assertType('string', data_get($nested, 'user.name'));
@@ -75,6 +79,14 @@ function test(
     assertType("'time'", data_get($nested, 'user.missing', 'time'));
     assertType('mixed', data_get($nested, $maybeKey));
     assertType('string', data_get($dto, 'name'));
+
+    assertType('string|null', data_get($byId, $id));
+    assertType('5|string|null', data_get($byId, $id, 5));
+    assertType('string|null', data_get($names, $id));
+    assertType('string|null', data_get($nameCollection, $id));
+    assertType('array<int, string|null>|string|null', data_get($byId, $maybeId));
+    assertType('null', data_get($nested, $id));
+    assertType('mixed', data_get($user, $id));
 }
 
 class Dto

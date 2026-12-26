@@ -260,20 +260,63 @@ final class ColumnHelper
             return $target;
         }
 
-        $paths = $this->dataGetPaths(TypeCombinator::removeNull($key));
+        $segmentKey = TypeCombinator::removeNull($key);
+        $paths      = $this->dataGetPaths($segmentKey);
 
-        if ($paths === null) {
+        if ($paths === null && ! $segmentKey->isInteger()->yes()) {
             return null;
         }
 
         $default = $default === null ? new NullType() : $this->typeHelper->valueOf($scope->getType($default->value), $scope);
         $types   = $key->isNull()->no() ? [] : [$target];
 
+        if ($paths === null) {
+            $value = $this->dataGetIntegerSegment($target, $segmentKey, $default);
+
+            return $value === null ? null : TypeCombinator::union(...[...$types, $value]);
+        }
+
         foreach ($paths as $segments) {
             $types[] = $this->dataGetPath($target, $segments, $default, $scope);
         }
 
         return TypeCombinator::union(...$types);
+    }
+
+    /**
+     * An int key holds no dot, so data_get() reads it as one segment even when
+     * its value is not known. Null when a member reads it as a property.
+     */
+    private function dataGetIntegerSegment(Type $target, Type $key, Type $default): Type|null
+    {
+        $values  = [];
+        $missing = false;
+
+        foreach ($target instanceof UnionType ? $target->getTypes() : [$target] as $member) {
+            if ($this->readsOffset($member)) {
+                $hasOffset = $member->hasOffsetValueType($key);
+
+                if (! $hasOffset->no()) {
+                    $values[] = $member->getOffsetValueType($key);
+                }
+
+                $missing = $missing || ! $hasOffset->yes();
+
+                continue;
+            }
+
+            if (! $member->isObject()->no()) {
+                return null;
+            }
+
+            $missing = true;
+        }
+
+        if ($missing) {
+            $values[] = $default;
+        }
+
+        return TypeCombinator::union(...$values);
     }
 
     /**
