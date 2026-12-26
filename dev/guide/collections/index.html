@@ -877,6 +877,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#data_get" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        data_get
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#groupby" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1752,6 +1763,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#data_get" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        data_get
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#groupby" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1973,52 +1995,66 @@ keeps the original keys of the values that appear more than once:</p>
 </span></code></pre></div>
 <p><code>Arr::random</code> and <code>Arr::sole</code> keep the array's value type. <code>Arr::mapSpread</code>
 spreads each nested chunk into the callback, the same as <code>Collection::mapSpread</code>.</p>
+<h2 id="data_get">data_get<a class="headerlink" href="#data_get" title="Permanent link">&para;</a></h2>
+<p>An integer key is a single segment even when its value is unknown. Array and
+collection lookups retain their value type, adding the default when the key
+may be missing:</p>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="sd">/** @param array&lt;int, string|null&gt; $names */</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="k">function</span> <span class="nf">lookup</span><span class="p">(</span><span class="k">array</span> <span class="nv">$names</span><span class="p">,</span> <span class="nx">int</span> <span class="nv">$id</span><span class="p">)</span><span class="o">:</span> <span class="nx">void</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="p">{</span>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>    <span class="nx">data_get</span><span class="p">(</span><span class="nv">$names</span><span class="p">,</span> <span class="nv">$id</span><span class="p">);</span>    <span class="c1">// string|null</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="nx">data_get</span><span class="p">(</span><span class="nv">$names</span><span class="p">,</span> <span class="nv">$id</span><span class="p">,</span> <span class="mi">5</span><span class="p">);</span> <span class="c1">// 5|string|null</span>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Integer segments also work inside array paths such as
+<code>['items', $id, 'name']</code> and unions with known paths. A null key returns the
+target itself. Unknown string paths and unknown property names remain <code>mixed</code>.</p>
 <h2 id="groupby">groupBy<a class="headerlink" href="#groupby" title="Permanent link">&para;</a></h2>
 <p><code>groupBy</code> nests one level per grouper, and an array argument means successive
 levels rather than a nested path:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="s1">'name'</span><span class="p">);</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="c1">// Collection&lt;string, Collection&lt;int, App\User&gt;&gt;</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">([</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'id'</span><span class="p">]);</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="c1">// Collection&lt;string, Collection&lt;int, Collection&lt;int, App\User&gt;&gt;&gt;</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="s1">'name'</span><span class="p">);</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="c1">// Collection&lt;string, Collection&lt;int, App\User&gt;&gt;</span>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">([</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'id'</span><span class="p">]);</span>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="c1">// Collection&lt;string, Collection&lt;int, Collection&lt;int, App\User&gt;&gt;&gt;</span>
 </span></code></pre></div>
 <p><code>preserveKeys</code> decides the innermost keys:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="sd">/** @var Collection&lt;string, App\User&gt; $keyed */</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nv">$keyed</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="s1">'id'</span><span class="p">);</span>       <span class="c1">// Collection&lt;int, Collection&lt;int, App\User&gt;&gt;</span>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="nv">$keyed</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span> <span class="k">true</span><span class="p">);</span> <span class="c1">// Collection&lt;int, Collection&lt;string, App\User&gt;&gt;</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="sd">/** @var Collection&lt;string, App\User&gt; $keyed */</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nv">$keyed</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="s1">'id'</span><span class="p">);</span>       <span class="c1">// Collection&lt;int, Collection&lt;int, App\User&gt;&gt;</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="nv">$keyed</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span> <span class="k">true</span><span class="p">);</span> <span class="c1">// Collection&lt;int, Collection&lt;string, App\User&gt;&gt;</span>
 </span></code></pre></div>
 <h2 id="precision-and-widening-it-where-you-want-it">Precision, and widening it where you want it<a class="headerlink" href="#precision-and-widening-it-where-you-want-it" title="Permanent link">&para;</a></h2>
 <p>Keys and values are resolved as precisely as the input allows. A grouper
 returning a backed enum's value gives the literal union, and an interpolated key
 gives the product of its parts:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nv">$items</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nv">$i</span><span class="o">-&gt;</span><span class="na">priority</span><span class="o">-&gt;</span><span class="na">value</span><span class="p">);</span>          <span class="c1">// Collection&lt;10|20, ...&gt;</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nv">$items</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="s2">"</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">a</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">|</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">b</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">"</span><span class="p">);</span> <span class="c1">// Collection&lt;'10|x'|'10|y'|..., ...&gt;</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nv">$items</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nv">$i</span><span class="o">-&gt;</span><span class="na">priority</span><span class="o">-&gt;</span><span class="na">value</span><span class="p">);</span>          <span class="c1">// Collection&lt;10|20, ...&gt;</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="nv">$items</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="s2">"</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">a</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">|</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">b</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">"</span><span class="p">);</span> <span class="c1">// Collection&lt;'10|x'|'10|y'|..., ...&gt;</span>
 </span></code></pre></div>
 <p>That precision is not decoration. It survives to wherever you consume the
 collection, so a refined key still reads as refined:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="k">foreach</span> <span class="p">(</span><span class="nv">$items</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="s2">"row-</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="k">as</span> <span class="nv">$key</span> <span class="o">=&gt;</span> <span class="nv">$item</span><span class="p">)</span> <span class="p">{</span>
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>    <span class="c1">// $key is non-falsy-string, not string</span>
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="p">}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="k">foreach</span> <span class="p">(</span><span class="nv">$items</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="s2">"row-</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="k">as</span> <span class="nv">$key</span> <span class="o">=&gt;</span> <span class="nv">$item</span><span class="p">)</span> <span class="p">{</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>    <span class="c1">// $key is non-falsy-string, not string</span>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>Collection</code> declares <code>TKey</code> and <code>TValue</code> invariantly, so an exact type is what
 an annotation has to match. Where you would rather accept the general type, ask
 for it at the annotation with <code>covariant</code>:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="sd">/** @return Collection&lt;covariant string, Item&gt; */</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">keyed</span><span class="p">()</span><span class="o">:</span> <span class="nx">Collection</span>
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="p">{</span>
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>    <span class="k">return</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">items</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="s2">"</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">a</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">|</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">b</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">"</span><span class="p">);</span>
-</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="p">}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="sd">/** @return Collection&lt;covariant string, Item&gt; */</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">keyed</span><span class="p">()</span><span class="o">:</span> <span class="nx">Collection</span>
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="p">{</span>
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>    <span class="k">return</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">items</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="p">(</span><span class="nx">fn</span> <span class="p">(</span><span class="nv">$i</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="s2">"</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">a</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">|</span><span class="si">{</span><span class="nv">$i</span><span class="o">-&gt;</span><span class="na">b</span><span class="o">-&gt;</span><span class="na">value</span><span class="si">}</span><span class="s2">"</span><span class="p">);</span>
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>That is use-site variance, and it applies to values the same way:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="sd">/** @return Collection&lt;int, covariant string&gt; */</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="sd">/** @return Collection&lt;int, covariant string&gt; */</span>
 </span></code></pre></div>
 <p><code>array-key</code> also works for a key, being a benevolent union. A plain
 <code>int|string</code> does not, despite reading like the safer choice: it is matched
 invariantly and accepts neither <code>int</code> nor <code>string</code>.</p>
 <h2 id="higher-order-proxies">Higher order proxies<a class="headerlink" href="#higher-order-proxies" title="Permanent link">&para;</a></h2>
 <p>The proxy forms resolve the same way as the argument forms:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="o">-&gt;</span><span class="na">email</span><span class="p">;</span> <span class="c1">// Collection&lt;string, Collection&lt;int, App\User&gt;&gt;</span>
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="o">-&gt;</span><span class="na">email</span><span class="p">;</span>   <span class="c1">// Collection&lt;string, App\User&gt;</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">groupBy</span><span class="o">-&gt;</span><span class="na">email</span><span class="p">;</span> <span class="c1">// Collection&lt;string, Collection&lt;int, App\User&gt;&gt;</span>
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="nv">$users</span><span class="o">-&gt;</span><span class="na">keyBy</span><span class="o">-&gt;</span><span class="na">email</span><span class="p">;</span>   <span class="c1">// Collection&lt;string, App\User&gt;</span>
 </span></code></pre></div>
 
 
