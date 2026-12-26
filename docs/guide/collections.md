@@ -243,6 +243,25 @@ Arr::dot($rows);         // array<string, int|string>
 `Arr::random` and `Arr::sole` keep the array's value type. `Arr::mapSpread`
 spreads each nested chunk into the callback, the same as `Collection::mapSpread`.
 
+## data_get
+
+An integer key is a single segment even when its value is unknown. Array and
+collection lookups retain their value type, adding the default when the key
+may be missing:
+
+```php
+/** @param array<int, string|null> $names */
+function lookup(array $names, int $id): void
+{
+    data_get($names, $id);    // string|null
+    data_get($names, $id, 5); // 5|string|null
+}
+```
+
+Integer segments also work inside array paths such as
+`['items', $id, 'name']` and unions with known paths. A null key returns the
+target itself. Unknown string paths and unknown property names remain `mixed`.
+
 ## groupBy
 
 `groupBy` nests one level per grouper, and an array argument means successive
