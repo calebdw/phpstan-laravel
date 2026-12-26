@@ -265,9 +265,14 @@ function test(
         ]),
     );
 
-    // value() on a relation should return mixed, not the relation type
-    assertType('mixed', $user->accounts()->value('id'));
-    assertType('mixed', $user->roles()->value('name'));
+    // value() on a relation reads the column off the related model, not the relation type
+    assertType('int<0, max>|null', $user->accounts()->value('id'));
+    assertType('string|null', $user->roles()->value('name'));
+    assertType('int<0, max>', $user->accounts()->soleValue('id'));
+    assertType('string', $user->roles()->valueOrFail('name'));
+    assertType('int<0, max>|null', $user->oneAddress()->value('id'));
+    assertType('string|null', $user->group()->value('name'));
+    assertType('mixed', $user->accounts()->value(\Illuminate\Support\Facades\DB::raw('id')));
 }
 
 /**
