@@ -22,6 +22,18 @@ class, so Laravel's own boot sequence runs and anything a trait contributes is
 visible. A cast registered by a trait in a third-party package is understood for
 the same reason `HasUlids` is.
 
+## Model and route keys
+
+`getKey()` resolves to the model's configured integer or string key type.
+`getRouteKey()` uses the same type by default, or the selected attribute's
+type when `getRouteKeyName()` names another attribute. Laravel 13's
+`#[RouteKey]` attribute is supported too.
+
+Both inferred types include null because a new model's attribute may be
+unset. Custom `getKey()` and `getRouteKey()` overrides keep their declared
+return types, including overrides supplied by traits. When the route key
+cannot be determined during analysis, its type remains `mixed`.
+
 ## Date factory types
 
 The date class configured during [application boot](booting.md) also determines
