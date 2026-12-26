@@ -280,6 +280,15 @@ class IntegrationTest extends PHPStanTestCase
             true,
         ];
 
+        yield 'model-property-qualify-column' => [
+            __DIR__ . '/data/model-property-qualify-column.php',
+            [
+                16 => ['Parameter #1 $column of method Illuminate\Database\Eloquent\Builder<App\User>::qualifyColumn() expects \'*\'|Illuminate\Contracts\Database\Query\Expression|model property of App\User, \'foo\' given.'],
+                17 => ['Parameter #1 $columns of method Illuminate\Database\Eloquent\Builder<App\User>::qualifyColumns() expects array<\'*\'|model property of App\User>|Illuminate\Contracts\Database\Query\Expression, array{\'*\', \'foo\'} given.'],
+            ],
+            true,
+        ];
+
         yield [
             __DIR__ . '/data/model-property-model.php',
             [
