@@ -155,6 +155,11 @@ final class GenericModelPropertyType extends StringType
             return $type->isSubTypeOf($this);
         }
 
+        if ($type->isString()->yes()) {
+            // A string whose value is unknown may or may not be a property of the model.
+            return IsSuperTypeOfResult::createMaybe();
+        }
+
         return IsSuperTypeOfResult::createNo();
     }
 

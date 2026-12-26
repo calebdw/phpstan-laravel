@@ -49,6 +49,12 @@ All of the Laravel core methods have this type thanks to the stubs. So whenever 
 
 The type is only active when [`modelPropertyType`](../reference/configuration.md#modelpropertytype) is enabled. With it off, `model-property<Model>` behaves as a plain `string` and nothing is checked. There is no rule behind it: once the type is active, the mismatches are reported by PHPStan's ordinary argument checks, so they carry core identifiers such as `argument.type`. See [checking column names](model-properties.md#checking-column-names) for a worked example.
 
+Known string values and finite unions of them are checked against the model.
+Strings whose exact value is unknown are accepted, including narrower types
+such as `non-empty-string`, `non-falsy-string` and `numeric-string`. The same
+applies to array keys accepted by methods such as `fill()`. Accepting an unknown
+string does not verify that its value names an existing column.
+
 ## builder-of
 
 The `builder-of<Model>` type resolves to the Eloquent builder for that model. It
