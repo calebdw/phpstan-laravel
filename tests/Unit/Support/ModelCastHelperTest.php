@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Support;
 
 use CalebDW\PhpstanLaravel\Support\ModelCastHelper;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -41,7 +43,7 @@ class ModelCastHelperTest extends PHPStanTestCase
         $helper = (new ReflectionClass(ModelCastHelper::class))->newInstanceWithoutConstructor();
         $type   = $helper->getWriteableType($cast, new StringType());
 
-        foreach ([DateTimeInterface::class, DateTime::class, DateTimeImmutable::class] as $class) {
+        foreach ([DateTimeInterface::class, DateTime::class, DateTimeImmutable::class, Carbon::class, CarbonImmutable::class] as $class) {
             self::assertTrue($type->isSuperTypeOf(new ObjectType($class))->yes());
         }
 

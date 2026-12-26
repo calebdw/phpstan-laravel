@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\Support;
 
-use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Contracts\Database\Eloquent\Castable;
@@ -19,9 +18,7 @@ use Illuminate\Database\Eloquent\Casts\AsEnumArrayObject;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Casts\AsStringable;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Carbon as IlluminateCarbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Stringable as IlluminateStringable;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\DependencyInjection\AutowiredService;
@@ -53,7 +50,6 @@ use function array_combine;
 use function array_key_exists;
 use function array_map;
 use function array_merge;
-use function class_exists;
 use function explode;
 use function str_replace;
 
@@ -69,6 +65,7 @@ final class ModelCastHelper
     public function __construct(
         protected ReflectionProvider $reflectionProvider,
         protected ModelHelper $modelHelper,
+        private DateHelper $dateHelper,
     ) {
         $this->numericString = TypeCombinator::intersect(new StringType(), new AccessoryNumericStringType());
     }
@@ -89,7 +86,7 @@ final class ModelCastHelper
             'object' => new ObjectType(stdClass::class),
             'array', 'json' => new ArrayType($arrayKeyType, new MixedType()),
             'collection' => new ObjectType(Collection::class),
-            'date', 'datetime' => $this->getDateType(),
+            'date', 'datetime' => $this->dateHelper->getType(),
             'immutable_date', 'immutable_datetime' => new ObjectType(CarbonImmutable::class),
             AsArrayObject::class, AsEncryptedArrayObject::class => new ObjectType(ArrayObject::class),
             AsCollection::class, AsEncryptedCollection::class => new GenericObjectType(Collection::class, [$arrayKeyType, new MixedType()]),
@@ -241,19 +238,6 @@ final class ModelCastHelper
     public function getDateWritableType(): Type
     {
         return TypeCombinator::union(new ObjectType(DateTimeInterface::class), new StringType(), new IntegerType(), new FloatType());
-    }
-
-    public function getDateType(): Type
-    {
-        $dateClass = class_exists(Date::class)
-            ? Date::now()::class
-            : IlluminateCarbon::class;
-
-        if ($dateClass === IlluminateCarbon::class) {
-            return new ObjectType(Carbon::class);
-        }
-
-        return new ObjectType($dateClass);
     }
 
     private function parseEnumArgument(string $cast): Type
