@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ModelKeys;
 
+use App\HashedRouteKeyModel;
+use App\SlugModel;
 use App\UlidModel;
 use App\User;
 use App\UuidModel;
@@ -27,6 +29,12 @@ function test(
     assertType('int|null', (new User())->getKey());
     assertType('string|null', (new UuidModel())->getKey());
     assertType('string|null', (new UlidModel())->getKey());
+
+    assertType('mixed', $model->getRouteKey());
+    assertType('int|null', (new User())->getRouteKey());
+    assertType('string|null', (new UuidModel())->getRouteKey());
+    assertType('string|null', (new SlugModel())->getRouteKey());
+    assertType('string', (new HashedRouteKeyModel())->getRouteKey());
 
     assertType('array<int, int|null>', $userCollection->modelKeys());
     assertType('array<int, string|null>', $uuidCollection->modelKeys());
