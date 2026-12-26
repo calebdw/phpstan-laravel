@@ -370,6 +370,14 @@ $users->sum('id');        // int
 $users->min('email');     // string|null
 ```
 
+On a query, `min` and `max` return what the database sends back. No model is
+hydrated, so the type is that of the column, not of its cast:
+
+```php
+User::query()->max('id');         // int<0, max>|null
+User::query()->max('created_at'); // string|null, not Carbon
+```
+
 `mapToGroups` uses the same callback inference, and Eloquent collections
 `toBase()` the outer collection the way they do at runtime:
 
