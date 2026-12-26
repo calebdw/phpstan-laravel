@@ -625,6 +625,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#date-factory-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Date factory types
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#laravel-ide-helper" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1460,6 +1471,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#date-factory-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Date factory types
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#laravel-ide-helper" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1574,13 +1596,31 @@ that connection's tables.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">emial</span><span class="p">;</span>      <span class="c1">// Access to an undefined property App\User::$emial</span>
 </span></code></pre></div>
 <p>A nullable column produces a nullable type, and a date column resolves to
-whichever Carbon class your application is configured to use, so a nullable
-<code>created_at</code> is <code>Carbon\Carbon|null</code> rather than a bare <code>Carbon</code>.</p>
+whichever Carbon class your application is configured to use. By default, a
+nullable <code>created_at</code> is <code>Illuminate\Support\Carbon|null</code>. The <code>date</code> and
+<code>datetime</code> casts use that same class; explicit <code>immutable_date</code> and
+<code>immutable_datetime</code> casts resolve to <code>Carbon\CarbonImmutable</code>.</p>
 <p>The rest of a model's metadata&mdash;casts, appends, dates, key type, incrementing,
 fillable, table name&mdash;is read from an instantiated model rather than from the
 class, so Laravel's own boot sequence runs and anything a trait contributes is
 visible. A cast registered by a trait in a third-party package is understood for
 the same reason <code>HasUlids</code> is.</p>
+<h2 id="date-factory-types">Date factory types<a class="headerlink" href="#date-factory-types" title="Permanent link">&para;</a></h2>
+<p>The date class configured during <a href="../booting/">application boot</a> also determines
+the return types of <code>now()</code>, <code>today()</code>, the <code>Date</code> facade's supported factory
+methods, and these framework methods:</p>
+<ul>
+<li><code>date()</code> on requests, validated input, fluent objects, URI query strings and
+  component attribute bags</li>
+<li><code>Model::freshTimestamp()</code>, <code>Model::asDate()</code> and <code>Model::asDateTime()</code></li>
+<li><code>Stringable::toDate()</code> and scheduled events' <code>nextRunDate()</code></li>
+</ul>
+<p>For example, configuring <code>Date::use(CarbonImmutable::class)</code> in a service
+provider makes <code>$request-&gt;date('starts_at')</code> return <code>CarbonImmutable|null</code> and
+<code>$user-&gt;freshTimestamp()</code> return <code>CarbonImmutable</code>. Nullable returns stay
+nullable, and subclass overrides keep their declared return types.</p>
+<p>This uses the bootstrapped date factory, not <code>Date::use()</code> calls within the
+code being analysed.</p>
 <h2 id="laravel-ide-helper">Laravel IDE Helper<a class="headerlink" href="#laravel-ide-helper" title="Permanent link">&para;</a></h2>
 <p>phpstan-laravel already derives model properties from your schema, casts and
 accessors. Do not use <a href="https://github.com/barryvdh/laravel-ide-helper#automatic-phpdocs-for-models">Laravel IDE Helper</a> to write generated
