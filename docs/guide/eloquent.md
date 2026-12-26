@@ -51,6 +51,36 @@ class User extends Model
 }
 ```
 
+## Query aggregates
+
+`min()` and `max()` on an Eloquent builder or relation use the database
+column type, not the model property's cast or accessor:
+
+```php
+User::query()->max('id');         // int<0, max>|null
+User::query()->max('created_at'); // string|null, not Carbon
+$user->roles()->min('name');      // string|null
+```
+
+Known `aggregate()` calls with `min`, `max`, `sum`, `avg` or `count` are also
+resolved. Sum and average results stay broad enough for driver differences:
+
+```php
+User::query()->aggregate('sum', ['id']); // float|int|numeric-string|null
+User::query()->sum('id');                // float|int|numeric-string
+```
+
+The distinction matters for empty results: `sum()` substitutes zero,
+whereas raw `aggregate('sum', ...)` returns null. `count()` casts its result
+to a non-negative integer, and `numericAggregate()` returns `int|float`.
+`avg()` and `average()` retain nullable numeric results.
+
+Columns qualified with the model's own table are supported. Unknown schema,
+expressions, table aliases and unsupported aggregate functions remain
+`mixed`; raw sum and average inference requires a known numeric column.
+Custom builder, relation and query-builder overrides keep their declared
+return types.
+
 ## Model factories
 
 `#[UseFactory]` is resolved the same way, so a factory needs no repeated

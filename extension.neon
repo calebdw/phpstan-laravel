@@ -168,6 +168,12 @@ services:
   - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\DateFacadeMethodExtension
     arguments: {class: Illuminate\View\ComponentAttributeBag}
     tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\ModelAggregateExtension
+    arguments: {class: Illuminate\Database\Eloquent\Builder}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\ModelAggregateExtension
+    arguments: {class: Illuminate\Database\Eloquent\Relations\Relation}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
 
 attributeServicesDirectories:
   - src
