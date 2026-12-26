@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
-use Illuminate\Database\Eloquent\Builder;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
-use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Type;
@@ -16,16 +14,27 @@ use PHPStan\Type\TypeCombinator;
 
 use function in_array;
 
-#[AutowiredService]
+/**
+ * Resolves value(), soleValue() and valueOrFail() against the model behind an
+ * Eloquent builder or relation.
+ *
+ * A relation forwards these calls to its underlying builder, so the two read
+ * the same column off the same model.
+ */
 final class EloquentValueExtension implements DynamicMethodReturnTypeExtension
 {
-    public function __construct(private ColumnHelper $columnHelper)
-    {
+    public function __construct(
+        private ColumnHelper $columnHelper,
+        /** @var class-string receiver the extension is registered for */
+        private string $class,
+        /** @var string template parameter naming the model */
+        private string $templateType,
+    ) {
     }
 
     public function getClass(): string
     {
-        return Builder::class;
+        return $this->class;
     }
 
     public function isMethodSupported(MethodReflection $methodReflection): bool
@@ -41,7 +50,7 @@ final class EloquentValueExtension implements DynamicMethodReturnTypeExtension
             return null;
         }
 
-        $modelType = $scope->getType($methodCall->var)->getTemplateType(Builder::class, 'TModel');
+        $modelType = $scope->getType($methodCall->var)->getTemplateType($this->class, $this->templateType);
         $type      = $this->columnHelper->getTypeFromArg($modelType, $columnArg, $scope);
 
         if ($type === null) {
