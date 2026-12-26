@@ -821,7 +821,7 @@ class Builder
     /**
      * Qualify the given column name by the model's table.
      *
-     * @param  model-property<TModel>|\Illuminate\Contracts\Database\Query\Expression  $column
+     * @param  model-property<TModel>|\Illuminate\Contracts\Database\Query\Expression|'*'  $column
      * @return string
      */
     public function qualifyColumn($column);
@@ -829,7 +829,7 @@ class Builder
     /**
      * Qualify the given columns with the model's table.
      *
-     * @param  array<model-property<TModel>>|\Illuminate\Contracts\Database\Query\Expression  $columns
+     * @param  array<model-property<TModel>|'*'>|\Illuminate\Contracts\Database\Query\Expression  $columns
      * @return array<string, mixed>
      */
     public function qualifyColumns($columns);
