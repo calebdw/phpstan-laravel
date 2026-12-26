@@ -21,6 +21,7 @@ use PHPStan\Type\CallableType;
 use PHPStan\Type\ClosureType;
 use PHPStan\Type\Constant\ConstantArrayType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
+use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerType;
@@ -45,7 +46,6 @@ use function explode;
 use function in_array;
 use function is_int;
 use function is_string;
-use function strval;
 
 #[AutowiredService]
 final class ColumnHelper
@@ -180,10 +180,23 @@ final class ColumnHelper
             return $this->returnTypeFromCallable($arg->value, [$from], $scope);
         }
 
-        $types = array_filter(array_map(
-            fn ($key) => $this->pluckFromType($from, $key, $scope),
-            $this->dataGetPaths($type) ?? [],
-        ));
+        $types = [];
+
+        foreach ($this->dataGetPaths($type) ?? [] as $path) {
+            $keys = array_filter(array_map($this->segmentProperty(...), $path), is_string(...));
+
+            if (count($keys) !== count($path)) {
+                return null;
+            }
+
+            $value = $this->pluckFromType($from, $keys, $scope);
+
+            if ($value === null) {
+                continue;
+            }
+
+            $types[] = $value;
+        }
 
         return $types === [] ? null : TypeCombinator::union(...$types);
     }
@@ -278,9 +291,10 @@ final class ColumnHelper
 
     /**
      * data_get() splits a string or int key on dots and takes an array key as
-     * the segments themselves. Null when a member of the key is not constant.
+     * the segments themselves. Unknown integers are single segments; unknown
+     * strings cannot be split.
      *
-     * @return list<list<string>>|null
+     * @return list<list<Type|string>>|null
      */
     private function dataGetPaths(Type $key): array|null
     {
@@ -308,14 +322,14 @@ final class ColumnHelper
             }
 
             foreach ($values as $value) {
-                $paths[] = explode('.', $value);
+                $paths[] = is_string($value) ? explode('.', $value) : [$value->toString()];
             }
         }
 
         return $paths;
     }
 
-    /** @return list<list<string>>|null */
+    /** @return list<list<Type|string>>|null */
     private function arrayKeyPaths(ConstantArrayType $array): array|null
     {
         $paths = [[]];
@@ -345,25 +359,52 @@ final class ColumnHelper
         return $paths;
     }
 
-    /** @return list<string>|null */
+    /** @return list<Type|string>|null */
     private function segmentValues(Type $type): array|null
     {
-        $values = $type->getConstantScalarValues();
+        $values = [];
 
-        foreach ($values as $value) {
-            if (! is_string($value) && ! is_int($value)) {
+        foreach (TypeUtils::flattenTypes($type) as $member) {
+            $constants = $member->getConstantScalarValues();
+
+            if ($constants === [] && $member->isInteger()->yes()) {
+                $values[] = $member;
+
+                continue;
+            }
+
+            if ($constants === []) {
                 return null;
+            }
+
+            foreach ($constants as $value) {
+                if (! is_string($value) && ! is_int($value)) {
+                    return null;
+                }
+
+                $values[] = is_int($value) ? new ConstantIntegerType($value) : $value;
             }
         }
 
-        return $values === [] ? null : array_map(strval(...), $values);
+        return $values === [] ? null : $values;
+    }
+
+    private function segmentProperty(Type|string $segment): string|null
+    {
+        if (is_string($segment)) {
+            return $segment;
+        }
+
+        $strings = $segment->toString()->getConstantStrings();
+
+        return count($strings) === 1 ? $strings[0]->getValue() : null;
     }
 
     /**
      * data_get() returns the default as soon as a segment is missing, so the
      * default is part of the type whenever a segment may be.
      *
-     * @param list<string> $segments
+     * @param list<Type|string> $segments
      */
     private function dataGetPath(Type $target, array $segments, Type $default, Scope $scope): Type
     {
@@ -393,7 +434,7 @@ final class ColumnHelper
      * for a target that is not iterable. Arr::collapse() merges the arrays and
      * skips everything else.
      *
-     * @param list<string> $rest
+     * @param list<Type|string> $rest
      */
     private function dataGetWildcard(Type $target, array $rest, Type $default, Scope $scope): Type
     {
@@ -422,24 +463,39 @@ final class ColumnHelper
      *
      * @return array{0: Type|null, 1: bool}
      */
-    private function dataGetSegment(Type $target, string $segment, Scope $scope): array
+    private function dataGetSegment(Type $target, Type|string $segment, Scope $scope): array
     {
-        $offset  = (new ConstantStringType($segment))->toArrayKey();
+        $offset  = is_string($segment) ? new ConstantStringType($segment) : $segment;
         $values  = [];
         $missing = false;
 
         // TypeUtils::flattenTypes() would expand every optional-key combination of a shape.
         foreach ($target instanceof UnionType ? $target->getTypes() : [$target] as $member) {
-            $hasOffset = $this->readsOffset($member) ? $member->hasOffsetValueType($offset) : TrinaryLogic::createNo();
+            $memberOffset = $member->isArray()->yes() || $this->typeHelper->isCalledOn($member, Collection::class)
+                ? $offset->toArrayKey()
+                : $offset;
+            $hasOffset    = $this->readsOffset($member) ? $member->hasOffsetValueType($memberOffset) : TrinaryLogic::createNo();
 
             if (! $hasOffset->no()) {
-                $values[] = $member->getOffsetValueType($offset);
+                $values[] = $member->getOffsetValueType($memberOffset);
                 $missing  = $missing || ! $hasOffset->yes();
 
                 continue;
             }
 
-            $value = $member->isObject()->no() ? null : $this->pluckFromType($member, [$segment], $scope);
+            if ($member->isObject()->no()) {
+                $missing = true;
+
+                continue;
+            }
+
+            $property = $this->segmentProperty($segment);
+
+            if ($property === null) {
+                return [new MixedType(), true];
+            }
+
+            $value = $this->pluckFromType($member, [$property], $scope);
 
             if ($value === null) {
                 $missing = true;
@@ -447,7 +503,7 @@ final class ColumnHelper
                 continue;
             }
 
-            $missing  = $missing || ! $member->hasInstanceProperty($segment)->yes() || ! $value->isNull()->no();
+            $missing  = $missing || ! $member->hasInstanceProperty($property)->yes() || ! $value->isNull()->no();
             $values[] = TypeCombinator::removeNull($value);
         }
 
