@@ -749,6 +749,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../json-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JSON resources
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../collections/" class="md-nav__link">
         
   
@@ -1599,6 +1626,10 @@ type rather than treating the local value as a literal.</p>
 <p>It also means a provider guarded by <code>app()-&gt;environment('production')</code> does not
 run during analysis, and code only reachable in production is analysed with
 whatever the local bindings happen to be.</p>
+<p>The application's selected environment file and cached configuration are tracked
+for every analysed file. Creating, changing or deleting either invalidates the
+cached results, including files whose types depend on container bindings rather
+than explicit <code>config()</code> calls.</p>
 <h2 id="when-something-really-must-not-run">When something really must not run<a class="headerlink" href="#when-something-really-must-not-run" title="Permanent link">&para;</a></h2>
 <p>PHPStan defines the constant <code>__PHPSTAN_RUNNING__</code> before anything else
 happens, so you can guard the rare piece of work that genuinely cannot happen

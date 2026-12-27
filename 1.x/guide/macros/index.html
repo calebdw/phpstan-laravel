@@ -727,6 +727,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../json-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JSON resources
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../collections/" class="md-nav__link">
         
   
@@ -1481,6 +1508,13 @@ a service provider are available without a stub or <code>@method</code> annotati
 </span></code></pre></div>
 <p>The closure supplies the parameters and return type. In this example PHPStan
 understands <code>$collection-&gt;active()</code> as returning a <code>Collection</code>.</p>
+<p>When a registered closure has an unambiguous source location, the extension also
+asks PHPStan to infer its body with <code>$this</code> bound to the macro's class. Receiver
+templates are retained, so a macro returning <code>$this-&gt;first()</code> can return
+<code>User|null</code> on a <code>Collection&lt;int, User&gt;</code>, even with a declared <code>mixed</code> return.</p>
+<p>Closures that capture variables, share their source lines with another closure,
+or cannot be read from a file fall back to their reflected signatures. Recursive
+macro lookups also use that fallback. Macros are not executed to infer a type.</p>
 <p>Registration has to run while the application boots. A macro registered inside
 a test helper, controller action, queued job or conditional that is false during
 analysis cannot be discovered. Add an <code>@method</code> annotation to the class in that

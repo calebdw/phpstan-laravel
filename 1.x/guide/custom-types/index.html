@@ -647,6 +647,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../json-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JSON resources
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../collections/" class="md-nav__link">
         
   
@@ -1586,6 +1613,11 @@ arguments. <code>htmlString</code> is rendered HTML and is not checked as a view
 <p><code>model-property</code> extends the built-in <code>string</code> type and acts like a string in the type level. But during the analysis if this extension finds that an argument of the method or a function has a <code>model-property&lt;ModelName&gt;</code>, it'll try to check that the given argument value is actually a property of the model.</p>
 <p>All of the Laravel core methods have this type thanks to the stubs. So whenever you use a Eloquent builder, relation or a model method that expects a column, it'll be checked by this extension if the column actually exists. But you can also typehint any argument with <code>model-property</code> in your code.</p>
 <p>The type is only active when <a href="../../reference/configuration/#modelpropertytype"><code>modelPropertyType</code></a> is enabled. With it off, <code>model-property&lt;Model&gt;</code> behaves as a plain <code>string</code> and nothing is checked. There is no rule behind it: once the type is active, the mismatches are reported by PHPStan's ordinary argument checks, so they carry core identifiers such as <code>argument.type</code>. See <a href="../model-properties/#checking-column-names">checking column names</a> for a worked example.</p>
+<p>Known string values and finite unions of them are checked against the model.
+Strings whose exact value is unknown are accepted, including narrower types
+such as <code>non-empty-string</code>, <code>non-falsy-string</code> and <code>numeric-string</code>. The same
+applies to array keys accepted by methods such as <code>fill()</code>. Accepting an unknown
+string does not verify that its value names an existing column.</p>
 <h2 id="builder-of">builder-of<a class="headerlink" href="#builder-of" title="Permanent link">&para;</a></h2>
 <p>The <code>builder-of&lt;Model&gt;</code> type resolves to the Eloquent builder for that model. It
 uses a custom <code>newEloquentBuilder()</code> implementation, <code>#[UseEloquentBuilder]</code>, or
