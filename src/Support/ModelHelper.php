@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Support;
 
 use Illuminate\Database\Eloquent\Model;
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -13,6 +14,7 @@ use PHPStan\Type\IntegerType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeUtils;
 use Throwable;
 
 use function array_key_exists;
@@ -88,5 +90,46 @@ final class ModelHelper
         }
 
         return $types === [] ? $defaultType : TypeCombinator::union(...$types);
+    }
+
+    public function getModelRouteKeyType(Type $modelType): Type|null
+    {
+        $types = [];
+
+        foreach (TypeUtils::flattenTypes($modelType) as $receiver) {
+            $classes = $receiver->getObjectClassReflections();
+
+            if ($classes === []) {
+                return null;
+            }
+
+            foreach ($classes as $classReflection) {
+                $model = $this->getModelInstance($classReflection);
+
+                if ($model === null) {
+                    return null;
+                }
+
+                try {
+                    $name = $model->getRouteKeyName();
+
+                    if ($name === $model->getKeyName()) {
+                        $types[] = $this->getModelKeyType($receiver);
+
+                        continue;
+                    }
+
+                    if ($receiver->hasInstanceProperty($name)->no()) {
+                        return null;
+                    }
+
+                    $types[] = $receiver->getInstanceProperty($name, new OutOfClassScope())->getReadableType();
+                } catch (Throwable) {
+                    return null;
+                }
+            }
+        }
+
+        return $types === [] ? null : TypeCombinator::union(...$types);
     }
 }

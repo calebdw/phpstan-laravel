@@ -2,6 +2,7 @@
 
 namespace Laravel13ModelClassProperties;
 
+use App\AttributedRouteKeyModel;
 use Illuminate\Database\Eloquent\Attributes\CollectedBy;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\HasCollection;
@@ -46,4 +47,5 @@ function test(Collection $models): void
     assertType('Laravel13ModelClassProperties\ParentCollection', ChildModel::all());
     assertType('Laravel13ModelClassProperties\ParentCollection', ChildUsingTrait::all());
     assertType('Laravel13ModelClassProperties\PropertyCollection', NamedArgumentChild::all());
+    assertType('string|null', (new AttributedRouteKeyModel())->getRouteKey());
 }
