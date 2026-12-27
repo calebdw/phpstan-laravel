@@ -365,6 +365,7 @@ class IntegrationTest extends PHPStanTestCase
                 29 => ['Parameter #1 $key of method Illuminate\\Database\\Eloquent\\Model::getAttribute() expects model property of static(ModelPropertyPlainModel\\BaseModel), string given.'],
                 35 => ['Parameter #1 $key of method Illuminate\\Database\\Eloquent\\Model::getAttribute() expects model property of App\\User, string given.'],
                 36 => ['Parameter #1 $key of method Illuminate\\Database\\Eloquent\\Model::setAttribute() expects model property of App\\User, string given.'],
+                53 => ['Parameter #1 $key of method Illuminate\\Database\\Eloquent\\Model::getAttribute() expects model property of static(ModelPropertyPlainModel\\DocumentedModel), string given.'],
             ],
             true,
         ];
