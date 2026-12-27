@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
 use CalebDW\PhpstanLaravel\Parameters\EnumerableReduceSpreadParameterExtension;
-use CalebDW\PhpstanLaravel\Support\ColumnHelper;
+use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
@@ -22,7 +22,7 @@ use PHPStan\Type\TypeCombinator;
 final class EnumerableReduceSpreadExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
-        private ColumnHelper $columnHelper,
+        private ClosureBodyHelper $closureBodyHelper,
         private EnumerableReduceSpreadParameterExtension $spreadParameters,
     ) {
     }
@@ -53,7 +53,7 @@ final class EnumerableReduceSpreadExtension implements DynamicMethodReturnTypeEx
             return $initialArr;
         }
 
-        $returnType = $this->columnHelper->returnTypeFromCallable($callbackArg->value, $slots, $scope);
+        $returnType = $this->closureBodyHelper->returnTypeFromCallable($callbackArg->value, $slots, $scope);
 
         if ($returnType === null || ! $returnType->isArray()->yes()) {
             return $initialArr;

@@ -7,7 +7,6 @@ namespace CalebDW\PhpstanLaravel\Schema;
 use Composer\InstalledVersions;
 use PHPStan\DependencyInjection\AutowiredParameter;
 use PHPStan\DependencyInjection\AutowiredService;
-use Throwable;
 
 use function dirname;
 use function file_put_contents;
@@ -23,6 +22,7 @@ use function is_string;
 use function ksort;
 use function mkdir;
 use function rename;
+use function rescue;
 use function sprintf;
 use function unlink;
 use function var_export;
@@ -83,11 +83,7 @@ final class SchemaCache
             return null;
         }
 
-        try {
-            $data = require $path;
-        } catch (Throwable) {
-            return null;
-        }
+        $data = rescue(static fn () => require $path, report: false);
 
         if (! is_array($data)) {
             return null;

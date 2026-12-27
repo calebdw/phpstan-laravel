@@ -16,9 +16,9 @@ use PHPStan\Type\GeneralizePrecision;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use Throwable;
 
 use function is_object;
+use function rescue;
 
 #[AutowiredService]
 final class ContainerHelper
@@ -37,11 +37,7 @@ final class ContainerHelper
 
     public function resolve(string $abstract): mixed
     {
-        try {
-            return $this->getContainer()->make($abstract);
-        } catch (Throwable) {
-            return null;
-        }
+        return rescue(fn () => $this->getContainer()->make($abstract), report: false);
     }
 
     /** @param string|non-empty-list<string> $abstracts */

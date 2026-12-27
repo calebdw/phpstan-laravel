@@ -8,6 +8,7 @@ use CalebDW\PhpstanLaravel\Reflection\EloquentBuilderMethodReflection;
 use CalebDW\PhpstanLaravel\Reflection\ModelCounterMethodReflection;
 use CalebDW\PhpstanLaravel\Reflection\SimpleParameterReflection;
 use CalebDW\PhpstanLaravel\Support\BuilderHelper;
+use CalebDW\PhpstanLaravel\Support\DynamicRelationHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use PHPStan\Analyser\OutOfClassScope;
@@ -51,6 +52,7 @@ final class ModelForwardsCallsExtension implements MethodsClassReflectionExtensi
     public function __construct(
         private BuilderHelper $builderHelper,
         private EloquentBuilderForwardsCallsExtension $eloquentBuilderForwardsCallsExtension,
+        private DynamicRelationHelper $dynamicRelationHelper,
     ) {
         $this->builderType = new ObjectType(Builder::class);
     }
@@ -78,6 +80,10 @@ final class ModelForwardsCallsExtension implements MethodsClassReflectionExtensi
 
         if (in_array($methodName, self::FORWARDED_COUNTER_METHODS, true) && $classReflection->hasNativeMethod($methodName)) {
             return new ModelCounterMethodReflection($classReflection, $methodName);
+        }
+
+        if ($this->dynamicRelationHelper->hasRelation($classReflection, $methodName)) {
+            return $this->dynamicRelationHelper->getRelation($classReflection, $methodName);
         }
 
         $builderType       = $this->builderHelper->getBuilderTypeForModels(new StaticType($classReflection));

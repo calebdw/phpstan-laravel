@@ -5,20 +5,15 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Support;
 
 use ArrayAccess;
-use CalebDW\PhpstanLaravel\Reflection\SimpleParameterReflection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use PhpParser\Node\Arg;
-use PhpParser\Node\Expr;
-use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\Accessory\AccessoryArrayListType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BenevolentUnionType;
-use PHPStan\Type\CallableType;
-use PHPStan\Type\ClosureType;
 use PHPStan\Type\Constant\ConstantArrayType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
@@ -34,7 +29,6 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
 use PHPStan\Type\UnionType;
-use Throwable;
 use UnitEnum;
 
 use function array_filter;
@@ -46,12 +40,15 @@ use function explode;
 use function in_array;
 use function is_int;
 use function is_string;
+use function rescue;
 
 #[AutowiredService]
 final class ColumnHelper
 {
-    public function __construct(private TypeHelper $typeHelper)
-    {
+    public function __construct(
+        private TypeHelper $typeHelper,
+        private ClosureBodyHelper $closureBodyHelper,
+    ) {
     }
 
     public function getArrayType(Type $from, Arg $valueArg, Arg|null $keyArg, Scope $scope): ArrayType
@@ -177,7 +174,7 @@ final class ColumnHelper
         $type = $scope->getType($arg->value);
 
         if ($type->isCallable()->yes()) {
-            return $this->returnTypeFromCallable($arg->value, [$from], $scope);
+            return $this->closureBodyHelper->returnTypeFromCallable($arg->value, [$from], $scope);
         }
 
         $types = [];
@@ -201,32 +198,6 @@ final class ColumnHelper
         return $types === [] ? null : TypeCombinator::union(...$types);
     }
 
-    /** @param list<Type> $parameterTypes */
-    public function returnTypeFromCallable(Expr $callable, array $parameterTypes, Scope $scope): Type|null
-    {
-        /** @phpstan-ignore phpstanApi.class */
-        if (! $scope instanceof MutatingScope) {
-            return null;
-        }
-
-        $parameters = array_map(static fn ($t) => new SimpleParameterReflection('param', $t), $parameterTypes);
-
-        /** @phpstan-ignore phpstanApi.method */
-        $scopeWithContext = $scope->pushInFunctionCall(
-            null,
-            new SimpleParameterReflection('callback', new CallableType($parameters, new MixedType())),
-            false,
-        );
-
-        $callableType = $scopeWithContext->getType($callable);
-
-        if ($callableType instanceof ClosureType) {
-            return $callableType->getReturnType();
-        }
-
-        return null;
-    }
-
     /**
      * Resolves a key against a type, as a property or as an offset, following
      * each segment of a dotted path in turn.
@@ -241,22 +212,22 @@ final class ColumnHelper
 
         foreach ($keys as $key) {
             if (! $from->hasInstanceProperty($key)->no()) {
-                try {
-                    $from = $from->getInstanceProperty($key, $scope)->getReadableType();
+                $property = rescue(static fn () => $from->getInstanceProperty($key, $scope)->getReadableType(), report: false);
 
+                if ($property !== null) {
+                    $from = $property;
                     continue;
-                } catch (Throwable) {
                 }
             }
 
             $keyType = new ConstantStringType($key);
 
             if (! $from->hasOffsetValueType($keyType)->no()) {
-                try {
-                    $from = $from->getOffsetValueType($keyType);
+                $offset = rescue(static fn () => $from->getOffsetValueType($keyType), report: false);
 
+                if ($offset !== null) {
+                    $from = $offset;
                     continue;
-                } catch (Throwable) {
                 }
             }
 

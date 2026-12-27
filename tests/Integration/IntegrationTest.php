@@ -28,6 +28,14 @@ class IntegrationTest extends PHPStanTestCase
             [10 => ['Parameter #2 $callback of static method Illuminate\Support\Arr::every() expects callable(int, string): bool, Closure(string, int): bool given.']],
         ];
 
+        yield 'dynamic-relations-unregistered' => [
+            __DIR__ . '/data/dynamic-relations-unregistered.php',
+            [
+                9 => ['Call to an undefined method App\User::registeredMissing().'],
+                10 => ['Access to an undefined property App\User::$registeredMissing.'],
+            ],
+        ];
+
         yield 'missing-model-interface' => [
             __DIR__ . '/data/missing-model-interface.php',
             [

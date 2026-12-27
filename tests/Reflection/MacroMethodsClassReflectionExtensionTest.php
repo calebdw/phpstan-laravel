@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Reflection;
 
 use CalebDW\PhpstanLaravel\Methods\MacroMethodsClassReflectionExtension;
+use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use CalebDW\PhpstanLaravel\Support\ContainerHelper;
 use CalebDW\PhpstanLaravel\Support\FacadeHelper;
-use CalebDW\PhpstanLaravel\Support\MacroClosureHelper;
 use Generator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +34,7 @@ class MacroMethodsClassReflectionExtensionTest extends PHPStanTestCase
             self::getContainer()->getByType(ClosureTypeFactory::class),
             self::getContainer()->getByType(ContainerHelper::class),
             new FacadeHelper(),
-            self::getContainer()->getByType(MacroClosureHelper::class),
+            self::getContainer()->getByType(ClosureBodyHelper::class),
         );
     }
 

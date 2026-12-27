@@ -18,7 +18,6 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use Throwable;
 
 use function array_keys;
 use function array_map;
@@ -28,6 +27,7 @@ use function in_array;
 use function is_array;
 use function is_object;
 use function is_string;
+use function rescue;
 
 #[AutowiredService]
 final class AuthHelper
@@ -200,9 +200,9 @@ final class AuthHelper
             return null;
         }
 
-        try {
-            $instance = $manager->guard($guard);
-        } catch (Throwable) {
+        $instance = rescue(static fn () => $manager->guard($guard), report: false);
+
+        if ($instance === null) {
             return null;
         }
 

@@ -71,7 +71,6 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
-use Throwable;
 
 use function array_column;
 use function array_filter;
@@ -88,6 +87,7 @@ use function in_array;
 use function is_int;
 use function is_numeric;
 use function is_string;
+use function rescue;
 use function str_contains;
 use function str_starts_with;
 use function strtolower;
@@ -472,11 +472,9 @@ final class ValidationHelper
 
         $factory = $this->containerHelper->resolve(ValidationFactory::class);
 
-        try {
-            $validator = $factory instanceof ValidationFactory ? $factory->make([], []) : null;
-        } catch (Throwable) {
-            $validator = null;
-        }
+        $validator = $factory instanceof ValidationFactory
+            ? rescue(static fn () => $factory->make([], []), report: false)
+            : null;
 
         return $this->stripsUnvalidatedKeys = ! $validator instanceof Validator
             || $validator->excludeUnvalidatedArrayKeys;

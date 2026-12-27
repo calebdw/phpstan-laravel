@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\StaticMethods;
 
+use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Arr;
 use PhpParser\Node\Expr\StaticCall;
@@ -17,8 +18,10 @@ use PHPStan\Type\Type;
 #[AutowiredService]
 final class ArrMapSpreadExtension implements DynamicStaticMethodReturnTypeExtension
 {
-    public function __construct(private ColumnHelper $columnHelper)
-    {
+    public function __construct(
+        private ColumnHelper $columnHelper,
+        private ClosureBodyHelper $closureBodyHelper,
+    ) {
     }
 
     public function getClass(): string
@@ -48,7 +51,7 @@ final class ArrMapSpreadExtension implements DynamicStaticMethodReturnTypeExtens
             return null;
         }
 
-        $mapped = $this->columnHelper->returnTypeFromCallable($callbackArg->value, $slots, $scope);
+        $mapped = $this->closureBodyHelper->returnTypeFromCallable($callbackArg->value, $slots, $scope);
 
         if ($mapped === null) {
             return null;

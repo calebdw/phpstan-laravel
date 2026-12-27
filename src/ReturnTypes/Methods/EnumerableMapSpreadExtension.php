@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Enumerable;
@@ -20,6 +21,7 @@ final class EnumerableMapSpreadExtension implements DynamicMethodReturnTypeExten
     public function __construct(
         private CollectionHelper $collectionHelper,
         private ColumnHelper $columnHelper,
+        private ClosureBodyHelper $closureBodyHelper,
     ) {
     }
 
@@ -52,7 +54,7 @@ final class EnumerableMapSpreadExtension implements DynamicMethodReturnTypeExten
             return null;
         }
 
-        $returnType = $this->columnHelper->returnTypeFromCallable($callbackArg->value, $slots, $scope);
+        $returnType = $this->closureBodyHelper->returnTypeFromCallable($callbackArg->value, $slots, $scope);
 
         if ($returnType === null) {
             return null;

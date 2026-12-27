@@ -15,10 +15,10 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
-use Throwable;
 
 use function array_key_exists;
 use function is_string;
+use function rescue;
 
 #[AutowiredService]
 final class ModelHelper
@@ -55,19 +55,13 @@ final class ModelHelper
             return $this->instances[$className];
         }
 
-        try {
-            /** @var Model $modelInstance */
-            $modelInstance = $model->getNativeReflection()->newInstance();
-        } catch (Throwable) {
-            try {
-                /** @var Model $modelInstance */
-                $modelInstance = $model->getNativeReflection()->newInstanceWithoutConstructor();
-            } catch (Throwable) {
-                return $this->instances[$className] = null;
-            }
-        }
+        $modelInstance = rescue(
+            static fn () => $model->getNativeReflection()->newInstance(),
+            static fn () => rescue(static fn () => $model->getNativeReflection()->newInstanceWithoutConstructor(), report: false),
+            report: false,
+        );
 
-        return $this->instances[$className] = $modelInstance;
+        return $this->instances[$className] = $modelInstance instanceof Model ? $modelInstance : null;
     }
 
     public function getModelKeyType(Type $modelType): Type
@@ -110,23 +104,25 @@ final class ModelHelper
                     return null;
                 }
 
-                try {
+                $type = rescue(function () use ($model, $receiver): Type|null {
                     $name = $model->getRouteKeyName();
 
                     if ($name === $model->getKeyName()) {
-                        $types[] = $this->getModelKeyType($receiver);
-
-                        continue;
+                        return $this->getModelKeyType($receiver);
                     }
 
                     if ($receiver->hasInstanceProperty($name)->no()) {
                         return null;
                     }
 
-                    $types[] = $receiver->getInstanceProperty($name, new OutOfClassScope())->getReadableType();
-                } catch (Throwable) {
+                    return $receiver->getInstanceProperty($name, new OutOfClassScope())->getReadableType();
+                }, report: false);
+
+                if ($type === null) {
                     return null;
                 }
+
+                $types[] = $type;
             }
         }
 

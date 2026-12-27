@@ -30,6 +30,30 @@ the related model's builder, including custom builders. `withWhereHas` and
 [`builder-of`](custom-types.md#builder-of) for the `builder-of<User, 'posts'>`
 phpdoc form.
 
+## Dynamically registered relations
+
+Relations registered with `Model::resolveRelationUsing()` during application
+boot are recognized automatically:
+
+```php
+User::resolveRelationUsing('registeredPosts', fn ($u) => $u->hasMany(Post::class));
+
+$user->registeredPosts(); // HasMany<Post, User>
+$user->registeredPosts;   // Collection<int, Post>
+```
+
+The closure body provides the relation type, and an untyped first parameter
+receives the model's type. Parent registrations are inherited; a child's
+registration takes precedence. Native model methods win over registrations,
+which in turn win over forwarded builder methods. Custom related collections,
+relation counts and query callbacks retain their normal inference.
+
+Captured or unavailable closure bodies fall back to reflected return types,
+which can be `mixed`. Registrations made only in the analysed code, after
+application boot, are not discovered. Resolver files are tracked for cache
+invalidation; adding a registration in a file that previously defined none for
+that model may require clearing the result cache.
+
 ## Column values
 
 `value()`, `soleValue()` and `valueOrFail()` infer the column type from the

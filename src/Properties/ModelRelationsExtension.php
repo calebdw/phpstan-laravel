@@ -6,6 +6,7 @@ namespace CalebDW\PhpstanLaravel\Properties;
 
 use CalebDW\PhpstanLaravel\Reflection\ModelPropertyReflection;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
+use CalebDW\PhpstanLaravel\Support\DynamicRelationHelper;
 use CalebDW\PhpstanLaravel\Support\ReflectionHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -36,6 +37,7 @@ final class ModelRelationsExtension implements PropertiesClassReflectionExtensio
     public function __construct(
         private CollectionHelper $collectionHelper,
         private ReflectionHelper $reflectionHelper,
+        private DynamicRelationHelper $dynamicRelationHelper,
     ) {
         $this->relationObjectType = new ObjectType(Relation::class);
     }
@@ -66,13 +68,20 @@ final class ModelRelationsExtension implements PropertiesClassReflectionExtensio
         }
 
         foreach ($methodNames as $methodName) {
-            if (! $classReflection->hasNativeMethod($methodName)) {
+            $dynamic = false;
+
+            if ($classReflection->hasNativeMethod($methodName)) {
+                $returnType = $classReflection->getNativeMethod($methodName)->getVariants()[0]->getReturnType();
+            } elseif ($this->dynamicRelationHelper->hasRelation($classReflection, $methodName)) {
+                $returnType = $this->dynamicRelationHelper->getRelationType($classReflection, $methodName);
+                $dynamic    = true;
+            } else {
                 continue;
             }
 
-            $returnType = $classReflection->getNativeMethod($methodName)->getVariants()[0]->getReturnType();
+            $isRelation = $this->relationObjectType->isSuperTypeOf($returnType);
 
-            if ($this->relationObjectType->isSuperTypeOf($returnType)->yes()) {
+            if ($isRelation->yes() || ($dynamic && ! $isRelation->no())) {
                 if (str_ends_with($propertyName, '_count')) {
                     return new ModelPropertyReflection($classReflection, IntegerRangeType::createAllGreaterThanOrEqualTo(0), new NeverType(), false);
                 }

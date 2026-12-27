@@ -12,12 +12,12 @@ use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
-use Throwable;
 
 use function array_key_exists;
 use function is_object;
 use function is_string;
 use function preg_match;
+use function rescue;
 
 #[AutowiredService]
 final class ManagerHelper
@@ -154,11 +154,7 @@ final class ManagerHelper
             return null;
         }
 
-        try {
-            $instance = $concrete->driver($driver);
-        } catch (Throwable) {
-            return null;
-        }
+        $instance = rescue(static fn () => $concrete->driver($driver), report: false);
 
         if (! is_object($instance) || ! $this->reflectionProvider->hasClass($instance::class)) {
             return null;
@@ -183,11 +179,7 @@ final class ManagerHelper
             return null;
         }
 
-        try {
-            $driver = $concrete->getDefaultDriver();
-        } catch (Throwable) {
-            return null;
-        }
+        $driver = rescue(static fn () => $concrete->getDefaultDriver(), report: false);
 
         if (! is_string($driver) || $driver === '') {
             return null;

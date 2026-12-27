@@ -21,6 +21,22 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 new SearchablePost();
+App\DynamicRelationModel::registerScopedRelation();
+
+App\User::resolveRelationUsing('registeredAccounts', fn ($u) => $u->hasMany(App\Account::class));
+App\User::resolveRelationUsing('registeredAddress', fn (App\User $u) => $u->belongsTo(App\Address::class));
+App\DynamicRelationModel::resolveRelationUsing('latest', fn ($m) => $m->hasMany(App\Account::class));
+App\DynamicRelationModel::resolveRelationUsing('registeredNative', fn ($m) => $m->hasMany(App\Account::class));
+App\ChildUser::resolveRelationUsing('registeredChildOnly', fn ($u) => $u->hasMany(App\Post::class));
+App\ChildUser::resolveRelationUsing('registeredAddress', fn ($u) => $u->belongsTo(App\Post::class));
+App\User::resolveRelationUsing('registeredRecursive', fn ($u) => $u->registeredRecursive());
+App\Team::resolveRelationUsing('registeredAccounts', fn ($t) => $t->hasMany(App\Post::class));
+
+$registeredRelatedModel = App\Account::class;
+App\User::resolveRelationUsing('registeredCaptured', fn ($u) => $u->hasMany($registeredRelatedModel));
+unset($registeredRelatedModel);
+
+App\GenericRelationModel::resolveRelationUsing('registeredAccounts', fn ($m) => $m->hasMany(App\Account::class));
 
 Builder::macro('globalCustomMacro', static function (string $arg = 'foobar', int $b = 5): string {
     return $arg;

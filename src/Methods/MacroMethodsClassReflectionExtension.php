@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Methods;
 
 use CalebDW\PhpstanLaravel\Reflection\MacroMethodReflection;
+use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use CalebDW\PhpstanLaravel\Support\ContainerHelper;
 use CalebDW\PhpstanLaravel\Support\FacadeHelper;
-use CalebDW\PhpstanLaravel\Support\MacroClosureHelper;
 use Closure;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Auth\SessionGuard;
@@ -57,7 +57,7 @@ final class MacroMethodsClassReflectionExtension implements MethodsClassReflecti
         private ClosureTypeFactory $closureTypeFactory,
         private ContainerHelper $containerHelper,
         private FacadeHelper $facadeHelper,
-        private MacroClosureHelper $macroClosureHelper,
+        private ClosureBodyHelper $closureBodyHelper,
     ) {
     }
 
@@ -123,7 +123,7 @@ final class MacroMethodsClassReflectionExtension implements MethodsClassReflecti
                     $methodReflection = new MacroMethodReflection(
                         $macroClassReflection,
                         $methodName,
-                        $this->macroClosureHelper->resolve($macroDefinition, $macroClassReflection, $methodName)
+                        $this->closureBodyHelper->resolveMacro($macroDefinition, $macroClassReflection, $methodName)
                             ?? $this->closureTypeFactory->fromClosureObject($macroDefinition),
                         /** @phpstan-ignore phpstanApi.runtimeReflection */
                         (new ReflectionFunction($macroDefinition))->isStatic(),
