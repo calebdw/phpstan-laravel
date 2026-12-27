@@ -22,6 +22,28 @@ class, so Laravel's own boot sequence runs and anything a trait contributes is
 visible. A cast registered by a trait in a third-party package is understood for
 the same reason `HasUlids` is.
 
+## Reading attributes by name
+
+`getAttribute()` with a constant string key uses the same type as the
+corresponding magic property, including casts, accessors, property annotations
+and relationships:
+
+```php
+$user->getAttribute('email');      // string
+$user->getAttribute('created_at'); // Illuminate\Support\Carbon|null
+$user->getAttribute('blocked');    // bool
+```
+
+Unions of known keys and model types combine their results. Unknown keys,
+including a union containing an unknown key, remain `mixed`. Custom
+`getAttribute()` overrides keep their declared return types.
+
+`getAttributes()` remains `array<string, mixed>`: it returns the current raw
+storage, not the values produced by getters. Primitive casts do not necessarily
+convert assigned values before storage, so even a known integer column can
+contain a numeric string in memory. Accessors and relationships are not added,
+and hidden attributes are not removed.
+
 ## Model and route keys
 
 `getKey()` resolves to the model's configured integer or string key type.
