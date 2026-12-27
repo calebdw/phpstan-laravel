@@ -20,6 +20,8 @@ function test(
     array $list,
 ): void {
     assertType('list<string>', Arr::pluck($array, 'name'));
+    assertType('list<string>', Arr::pluck(array: $array, value: 'name'));
+    assertType('array<string, string>', Arr::pluck(key: 'name', value: 'name', array: $array));
     assertType('array<string, string>', Arr::pluck($array, 'name', 'name'));
     assertType('list<string>', Arr::pluck($array, function ($l) {
         assertType('array{id: int, name: string}', $l);

@@ -490,6 +490,16 @@ final class BuilderHelper
         return $results === [] ? new NeverType() : TypeCombinator::union(...$results);
     }
 
+    public function isNativeBuilderMethod(MethodReflection $method): bool
+    {
+        $class = $method->getDeclaringClass();
+        $name  = $method->getName();
+
+        return $class->is(EloquentBuilder::class)
+            && $class->hasNativeMethod($name)
+            && $class->getNativeMethod($name)->getDeclaringClass()->getName() === EloquentBuilder::class;
+    }
+
     public function templateStaticCallReturnType(StaticCall $methodCall, AnalyserScope $scope): Type|null
     {
         if ($methodCall->class instanceof Name || $methodCall->isFirstClassCallable()) {

@@ -18,6 +18,8 @@ use function PHPStan\Testing\assertType;
  */
 function test(Builder $users): void {
     assertType('Illuminate\Support\Collection<int, string>', $users->pluck('name'));
+    assertType('Illuminate\Support\Collection<int, string>', $users->pluck(column: 'name'));
+    assertType('Illuminate\Support\Collection<string, string>', $users->pluck(key: 'name', column: 'name'));
     assertType('Illuminate\Support\Collection<string, string>', $users->pluck('name', 'name'));
 }
 
@@ -44,5 +46,9 @@ function testRelations(User $user, Post $post): void {
  */
 function testRelationParameters(HasMany $accounts, BelongsTo $author): void {
     assertType('Illuminate\Support\Collection<int, string>', $accounts->pluck('name'));
+    assertType('Illuminate\Support\Collection<int, string>', $accounts->pluck(column: 'name'));
+    assertType('Illuminate\Support\Collection<string, string>', $accounts->pluck(key: 'name', column: 'name'));
     assertType('Illuminate\Support\Collection<int, string>', $author->pluck('name'));
+    assertType('Illuminate\Support\Collection<int, string>', $author->pluck(column: 'name'));
+    assertType('Illuminate\Support\Collection<string, string>', $author->pluck(key: 'name', column: 'name'));
 }

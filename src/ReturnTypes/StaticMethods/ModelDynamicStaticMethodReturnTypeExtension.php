@@ -11,10 +11,12 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
+use PHPStan\Node\Expr\TypeExpr;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
@@ -72,6 +74,14 @@ final class ModelDynamicStaticMethodReturnTypeExtension implements DynamicStatic
     public function getTypeFromStaticMethodCall(MethodReflection $methodReflection, StaticCall $methodCall, Scope $scope): Type|null
     {
         if ($methodReflection->getDeclaringClass()->is(EloquentBuilder::class)) {
+            if (in_array($methodReflection->getName(), ['pluck', 'value', 'soleValue', 'valueOrFail'], true)) {
+                $builder = $this->builderHelper->determineBuilderType($this->calledOnType($methodCall, $scope));
+
+                if (! $builder instanceof NeverType) {
+                    return $scope->getType(new MethodCall(new TypeExpr($builder), $methodCall->name, $methodCall->getArgs()));
+                }
+            }
+
             $forwardedType = $this->builderHelper->templateStaticCallReturnType($methodCall, $scope);
 
             if ($forwardedType !== null) {

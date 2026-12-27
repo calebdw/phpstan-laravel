@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
 use CalebDW\PhpstanLaravel\Support\BuilderHelper;
-use CalebDW\PhpstanLaravel\Support\ColumnHelper;
-use Illuminate\Database\Eloquent\Builder;
+use CalebDW\PhpstanLaravel\Support\ModelPropertyHelper;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
@@ -29,7 +28,7 @@ final class ModelValueExtension implements DynamicMethodReturnTypeExtension
 {
     /** @param class-string $class */
     public function __construct(
-        private ColumnHelper $columnHelper,
+        private ModelPropertyHelper $modelPropertyHelper,
         private BuilderHelper $builderHelper,
         private string $class,
     ) {
@@ -69,9 +68,9 @@ final class ModelValueExtension implements DynamicMethodReturnTypeExtension
                 $method->getNamedArgumentsVariants(),
             )->getReturnType();
 
-            if ($method->getDeclaringClass()->getName() === Builder::class) {
+            if ($this->builderHelper->isNativeBuilderMethod($method)) {
                 $modelType = $this->builderHelper->getModelType($receiver);
-                $column    = $modelType === null ? null : $this->columnHelper->getTypeFromArg($modelType, $columnArg, $scope);
+                $column    = $modelType === null ? null : $this->modelPropertyHelper->getReadableColumnType($modelType, $scope->getType($columnArg->value), $scope);
 
                 if ($column !== null) {
                     $type      = $method->getName() === 'value' ? TypeCombinator::addNull($column) : $column;

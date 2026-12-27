@@ -11,9 +11,11 @@ use CalebDW\PhpstanLaravel\Schema\SchemaDependencyTracker;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
@@ -22,6 +24,8 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeTraverser;
+use PHPStan\Type\TypeUtils;
 
 use function array_keys;
 use function array_map;
@@ -156,6 +160,74 @@ final class ModelPropertyHelper
      */
     public function getAggregateType(ClassReflection $classReflection, string $columnName): Type|null
     {
+        $type = $this->getRawColumnType($classReflection, $columnName);
+
+        return $type === null ? null : TypeTraverser::map(
+            TypeCombinator::removeNull($type),
+            static fn ($t, $traverse) => $t->isBoolean()->yes() ? new IntegerType() : $traverse($t),
+        );
+    }
+
+    public function getColumnKeyType(Type $models, Type $columns): Type
+    {
+        if ($columns->isNull()->yes()) {
+            return new IntegerType();
+        }
+
+        $types   = $columns->isNull()->maybe() ? [new IntegerType()] : [];
+        $columns = TypeCombinator::removeNull($columns);
+        $unknown = new BenevolentUnionType([new IntegerType(), new StringType()]);
+
+        if (! $columns->isString()->yes() || ! $columns->isConstantScalarValue()->yes()) {
+            return $unknown;
+        }
+
+        foreach (TypeUtils::flattenTypes($models) as $model) {
+            $classes = $model->getObjectClassReflections();
+
+            if ($classes === []) {
+                return $unknown;
+            }
+
+            foreach ($classes as $class) {
+                foreach ($columns->getConstantStrings() as $column) {
+                    $type = $this->getRawColumnType($class, $column->getValue());
+
+                    if ($type === null) {
+                        return $unknown;
+                    }
+
+                    $types[] = $type->toArrayKey();
+                }
+            }
+        }
+
+        return $types === [] ? $unknown : TypeCombinator::union(...$types);
+    }
+
+    public function getReadableColumnType(Type $models, Type $columns, Scope $scope): Type|null
+    {
+        if (! $columns->isString()->yes() || ! $columns->isConstantScalarValue()->yes()) {
+            return null;
+        }
+
+        $types = [];
+
+        foreach ($columns->getConstantStrings() as $column) {
+            $name = $column->getValue();
+
+            if (! $models->hasInstanceProperty($name)->yes()) {
+                return null;
+            }
+
+            $types[] = $models->getInstanceProperty($name, $scope)->getReadableType();
+        }
+
+        return $types === [] ? null : TypeCombinator::union(...$types);
+    }
+
+    public function getRawColumnType(ClassReflection $classReflection, string $columnName): Type|null
+    {
         if (! $classReflection->is(Model::class) || $classReflection->isAbstract()) {
             return null;
         }
@@ -180,17 +252,18 @@ final class ModelPropertyHelper
 
         $column = $this->modelSchema->getModelColumn($modelInstance, $columnName);
 
-        return match ($column->readableType) {
+        $type = match ($column->readableType) {
             'mixed' => null,
             'enum' => $this->optionsType($column),
             // A set can hold several options at once, as in 'a,b'.
             'set' => new StringType(),
-            // MySQL/SQLite booleans are integer-backed; PostgreSQL has no built-in min/max(boolean).
-            'bool' => new IntegerType(),
+            'bool' => $this->stringResolver->resolve('bool|int'),
             // The schema normalizes floating-point and decimal types to float; PDO may return floats, integers, or numeric strings.
             'float' => $this->stringResolver->resolve('float|int|numeric-string'),
             default => $this->stringResolver->resolve($column->readableType),
         };
+
+        return $type !== null && $column->nullable ? TypeCombinator::addNull($type) : $type;
     }
 
     private function optionsType(Column $column): Type

@@ -27,9 +27,13 @@ function test(
     string $field,
 ): void {
     assertType('Illuminate\Support\Collection<int, string>', $users->pluck('name'));
+    assertType('Illuminate\Support\Collection<int, string>', $users->pluck(value: 'name'));
+    assertType('Illuminate\Support\Collection<string, string>', $users->pluck(key: 'name', value: 'name'));
     assertType('Illuminate\Support\Collection<string, string>', $users->pluck('name', 'name'));
 
     assertType('Illuminate\Support\Collection<int, string>', $arrays->pluck('user.name'));
+    assertType('Illuminate\Support\Collection<int, string>', $arrays->pluck(value: 'user.name'));
+    assertType('Illuminate\Support\Collection<string, string>', $arrays->pluck(key: 'user.name', value: 'user.name'));
     assertType('Illuminate\Support\Collection<string, string>', $arrays->pluck('user.name', 'user.name'));
     assertType('Illuminate\Support\Collection<int, int|string>', $arrays->pluck(['user', $field]));
 
@@ -43,5 +47,7 @@ function test(
     assertType('Illuminate\Support\Collection<string, string>', $posts->pluck(['user', 'name'], ['user', 'name']));
 
     assertType('Illuminate\Support\LazyCollection<int, string>', $lazyUsers->pluck('name'));
+    assertType('Illuminate\Support\LazyCollection<int, string>', $lazyUsers->pluck(value: 'name'));
+    assertType('Illuminate\Support\LazyCollection<string, string>', $lazyUsers->pluck(key: 'name', value: 'name'));
     assertType('Illuminate\Support\LazyCollection<string, string>', $lazyUsers->pluck('name', 'name'));
 }
