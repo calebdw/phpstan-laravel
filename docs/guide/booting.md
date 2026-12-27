@@ -109,6 +109,11 @@ It also means a provider guarded by `app()->environment('production')` does not
 run during analysis, and code only reachable in production is analysed with
 whatever the local bindings happen to be.
 
+The application's selected environment file and cached configuration are tracked
+for every analysed file. Creating, changing or deleting either invalidates the
+cached results, including files whose types depend on container bindings rather
+than explicit `config()` calls.
+
 ## When something really must not run
 
 PHPStan defines the constant `__PHPSTAN_RUNNING__` before anything else
