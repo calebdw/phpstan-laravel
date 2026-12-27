@@ -359,6 +359,16 @@ class IntegrationTest extends PHPStanTestCase
             true,
         ];
 
+        yield 'model-property-plain-model' => [
+            __DIR__ . '/data/model-property-plain-model.php',
+            [
+                29 => ['Parameter #1 $key of method Illuminate\\Database\\Eloquent\\Model::getAttribute() expects model property of static(ModelPropertyPlainModel\\BaseModel), string given.'],
+                35 => ['Parameter #1 $key of method Illuminate\\Database\\Eloquent\\Model::getAttribute() expects model property of App\\User, string given.'],
+                36 => ['Parameter #1 $key of method Illuminate\\Database\\Eloquent\\Model::setAttribute() expects model property of App\\User, string given.'],
+            ],
+            true,
+        ];
+
         yield [
             __DIR__ . '/data/model-property-model.php',
             [

@@ -10,6 +10,7 @@ use CalebDW\PhpstanLaravel\Schema\ModelSchema;
 use CalebDW\PhpstanLaravel\Schema\SchemaDependencyTracker;
 use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use CalebDW\PhpstanLaravel\Types\GenericModelPropertyType;
+use Illuminate\Database\Eloquent\Model;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\Constant\ConstantStringType;
@@ -29,6 +30,15 @@ use function sprintf;
 
 class GenericModelPropertyTypeTest extends PHPStanTestCase
 {
+    public function testBaseModelAcceptsAnyConstant(): void
+    {
+        $property = self::genericPropertyType(Model::class);
+        $type     = new ConstantStringType('company_id');
+
+        self::assertTrue($property->accepts($type, strictTypes: true)->yes());
+        self::assertSame('Maybe', $property->isSuperTypeOf($type)->result->describe());
+    }
+
     #[DataProvider('dataStringAcceptance')]
     public function testStringAcceptance(string $description, bool $accepted, string $superType): void
     {
