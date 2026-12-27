@@ -1715,6 +1715,9 @@ work. You can annotate your own the same way:</p>
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nx">sortBy</span><span class="p">(</span><span class="s1">'emaiil'</span><span class="p">);</span>  <span class="c1">// Property 'emaiil' does not exist in App\User model.</span>
 </span></code></pre></div>
+<p><code>qualifyColumn('*')</code> and <code>qualifyColumns(['id', '*'])</code> accept the wildcard
+on Eloquent builders and relations, allowing selections such as <code>users.*</code>.
+Other column names are still checked, even alongside <code>'*'</code>.</p>
 <p>It is a type rather than a rule, which is why it has no <code>laravel.</code> identifier:
 the option activates <a href="../custom-types/"><code>model-property</code></a>, and PHPStan's ordinary
 argument checks do the reporting, under identifiers like <code>argument.type</code>.</p>
