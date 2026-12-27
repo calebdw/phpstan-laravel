@@ -8,7 +8,7 @@ use function PHPStan\Testing\assertType;
 
 function test() {
     assertType('int<0, max>', User::query()->getCountForPagination());
-    assertType('mixed', User::query()->aggregate('sum', ['id']));
+    assertType('float|int|numeric-string|null', User::query()->aggregate('sum', ['id']));
     assertType('mixed', User::query()->doesntExistOr(fn () => 'x'));
     assertType('mixed', User::query()->existsOr(fn () => 'x'));
     assertType('Illuminate\Support\Collection', User::query()->explain());
