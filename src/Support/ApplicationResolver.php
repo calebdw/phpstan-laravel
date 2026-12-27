@@ -71,6 +71,10 @@ final class ApplicationResolver
             $vendorDir = $workingPath . '/vendor';
         }
 
+        $config   = class_exists(Config::class) ? Config::loadFromYaml($workingPath) : null;
+        $basePath = $config === null ? Testbench::applicationBasePath() : ($config['laravel'] ?? Testbench::applicationBasePath());
+        TestbenchManifestHelper::isolate($basePath);
+
         $resolvingCallback = static function (Application $app): void {
             $packageManifest = $app->make(PackageManifest::class);
             $manifestPath    = $packageManifest->manifestPath;
@@ -84,9 +88,7 @@ final class ApplicationResolver
             $packageManifest->build();
         };
 
-        if (class_exists(Config::class)) {
-            $config = Config::loadFromYaml($workingPath);
-
+        if ($config !== null) {
             self::createSymlinkToVendorPath(Testbench::create($config['laravel'], null, ['extra' => ['dont-discover' => ['*']]]), $vendorDir);
 
             return Testbench::create(
