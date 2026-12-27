@@ -17,6 +17,9 @@ parameters:
           path: src/Schema/Sql/IamcalSqlParser.php
           reportUnmatched: false
         - identifier: class.notFound
+          path: src/Schema/Sql/SchemaColumnParser.php
+          reportUnmatched: false
+        - identifier: class.notFound
           path: src/Schema/Sql/PhpMyAdminSqlParser.php
           reportUnmatched: false
         - identifier: class.notFound

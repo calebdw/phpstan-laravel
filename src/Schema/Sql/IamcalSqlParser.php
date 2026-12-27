@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\Schema\Sql;
 
-use iamcal\SQLParser as VendorSqlParser;
 use iamcal\SQLParserSyntaxException;
 
 use function array_key_exists;
@@ -16,7 +15,7 @@ final class IamcalSqlParser implements SqlParser
     /** @inheritDoc */
     public function parseTables(string $sql): array
     {
-        $parser = new VendorSqlParser();
+        $parser = new SchemaColumnParser();
         // phpcs:ignore Squiz.NamingConventions.ValidVariableName.MemberNotCamelCaps
         $parser->throw_on_bad_syntax = true;
 

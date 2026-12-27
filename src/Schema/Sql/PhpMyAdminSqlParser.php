@@ -8,6 +8,7 @@ use PhpMyAdmin\SqlParser\Components\CreateDefinition;
 use PhpMyAdmin\SqlParser\Components\OptionsArray;
 use PhpMyAdmin\SqlParser\Exceptions\LexerException;
 use PhpMyAdmin\SqlParser\Exceptions\ParserException;
+use PhpMyAdmin\SqlParser\Lexer;
 use PhpMyAdmin\SqlParser\Parser;
 use PhpMyAdmin\SqlParser\Statements\CreateStatement;
 use PhpMyAdmin\SqlParser\Token;
@@ -78,7 +79,31 @@ final class PhpMyAdminSqlParser implements SqlParser
 
     private function isNullable(CreateDefinition $definition): bool
     {
-        return ! $definition->options?->has('NOT NULL');
+        if ($definition->options?->has('NOT NULL')) {
+            return false;
+        }
+
+        $default = $definition->options?->has('DEFAULT');
+
+        return ! is_string($default) || ColumnConstraintParser::isNullable($this->constraintTokens($default));
+    }
+
+    /** @return iterable<string> */
+    private function constraintTokens(string $expression): iterable
+    {
+        foreach ((new Lexer($expression, true))->list->tokens as $token) {
+            if ($token->type === Token::TYPE_WHITESPACE || $token->type === Token::TYPE_COMMENT) {
+                continue;
+            }
+
+            $value = $token->keyword ?? $token->token;
+
+            if (! is_string($value)) {
+                continue;
+            }
+
+            yield $value;
+        }
     }
 
     /** @return list<string> */

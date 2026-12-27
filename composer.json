@@ -41,7 +41,7 @@
     "boundwize/structarmed": "^0.19.3",
     "calebdw/pg-schema-parser": "^1.0",
     "doctrine/coding-standard": "^14.0",
-    "iamcal/sql-parser": "^0.7.0",
+    "iamcal/sql-parser": "^0.8.0",
     "laravel/framework": "^12.67.0 || ^13.38.0",
     "laravel/scout": "^11.11",
     "mockery/mockery": "^1.6",
@@ -58,6 +58,9 @@
     "iamcal/sql-parser": "Required to parse squashed schema dumps with the `iamcal` parser driver (MIT)",
     "orchestra/testbench": "Using phpstan-laravel for analysing a package needs Testbench",
     "phpmyadmin/sql-parser": "Required to parse squashed schema dumps with the `phpmyadmin` parser driver (GPL-2.0-or-later)"
+  },
+  "conflict": {
+    "iamcal/sql-parser": "<0.8"
   },
   "autoload": {
     "psr-4": {

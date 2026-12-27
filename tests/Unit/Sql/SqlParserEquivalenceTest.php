@@ -77,6 +77,49 @@ class SqlParserEquivalenceTest extends TestCase
         );
     }
 
+    /** @return iterable<string, array{string, string, bool}> */
+    public static function trailingConstraintProvider(): iterable
+    {
+        $columns = [
+            'scalar default' => ['numeric DEFAULT 1 NOT NULL', false],
+            'expression default' => ['numeric DEFAULT (0 + 1) NOT NULL', false],
+            'nested default' => ['numeric DEFAULT ((0 + 1)) NOT NULL', false],
+            'nullable default' => ['numeric DEFAULT (0 + 1)', true],
+            'quoted constraint' => ["text DEFAULT 'NOT NULL'", true],
+            'quoted parentheses' => ["text DEFAULT '(NOT NULL)'", true],
+            'opening parenthesis literal' => ["text DEFAULT '(' NOT NULL", false],
+            'closing parenthesis literal' => ["text DEFAULT ')' NOT NULL", false],
+            'escaped quote' => ["text DEFAULT 'it''s NOT NULL'", true],
+            'nested predicate' => ['integer DEFAULT (CASE WHEN 1 IS NOT NULL THEN 1 ELSE 0 END)', true],
+            'constraint after predicate' => ['integer DEFAULT (CASE WHEN 1 IS NOT NULL THEN 1 ELSE 0 END) NOT NULL', false],
+            'check predicate' => ['integer CHECK (id IS NOT NULL)', true],
+            'constraint after check' => ['integer CHECK (id IS NOT NULL) NOT NULL', false],
+            'commented constraint' => ['integer DEFAULT 1 /* NOT NULL */', true],
+            'split constraint' => ['integer DEFAULT 1 NOT /* comment */ NULL', false],
+        ];
+
+        foreach ([SqlParserManager::DRIVER_IAMCAL, SqlParserManager::DRIVER_PHPMYADMIN, SqlParserManager::DRIVER_POSTGRES] as $driver) {
+            foreach ($columns as $name => [$column, $nullable]) {
+                yield $driver . ': ' . $name => [$driver, $column, $nullable];
+            }
+        }
+    }
+
+    #[Test]
+    #[DataProvider('trailingConstraintProvider')]
+    public function parsers_read_top_level_nullability_constraints(string $driver, string $column, bool $nullable): void
+    {
+        $this->skipUnlessParserInstalled($driver);
+
+        $tables = (new SqlParserManager($driver))->driver()->parseTables(
+            'CREATE TABLE constraints_test (id integer NOT NULL, value ' . $column . ');',
+        );
+
+        self::assertCount(1, $tables);
+        self::assertCount(2, $tables[0]->columns);
+        self::assertSame($nullable, $tables[0]->columns[1]->nullable);
+    }
+
     /** @return list<array{name: string, columns: list<array{name: string, type: string, nullable: bool}>}> */
     private function normalize(SqlParser $parser, string $sql): array
     {

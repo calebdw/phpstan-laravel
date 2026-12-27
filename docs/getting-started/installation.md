@@ -47,7 +47,7 @@ If your project has schema dumps under `database/schema`, you also need an SQL
 parser. None is a hard requirement of this package:
 
 ```bash
-composer require --dev iamcal/sql-parser      # MIT
+composer require --dev iamcal/sql-parser:^0.8 # MIT
 composer require --dev phpmyadmin/sql-parser  # GPL-2.0-or-later
 composer require --dev calebdw/pg-schema-parser # MIT, PostgreSQL
 ```

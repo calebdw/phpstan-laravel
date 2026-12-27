@@ -87,6 +87,31 @@ class IamcalSqlParserTest extends TestCase
         return (new IamcalSqlParser())->parseTables($sql);
     }
 
+    public function testSqliteIdentifiersAndTrailingConstraints(): void
+    {
+        $sql = <<<'SQL'
+            CREATE TABLE IF NOT EXISTS "samples" (
+                "id" integer primary key autoincrement not null,
+                "status" varchar check("status" in('draft', 'published')) not null default 'draft',
+                "nickname" varchar check("nickname" is not null or "id" > 1),
+                "amount" numeric default (0 + 1) not null,
+                "notes" clob not null,
+                "custom" custom_type not null
+            );
+            SQL;
+
+        $tables = $this->parse($sql);
+        self::assertCount(1, $tables);
+        self::assertSame('samples', $tables[0]->name);
+        self::assertFalse($this->column($sql, 'samples', 'id')->nullable);
+        self::assertFalse($this->column($sql, 'samples', 'status')->nullable);
+        self::assertTrue($this->column($sql, 'samples', 'nickname')->nullable);
+        self::assertFalse($this->column($sql, 'samples', 'amount')->nullable);
+        self::assertSame('CLOB', $this->column($sql, 'samples', 'notes')->type);
+        self::assertSame('CUSTOM_TYPE', $this->column($sql, 'samples', 'custom')->type);
+        self::assertFalse($this->column($sql, 'samples', 'custom')->nullable);
+    }
+
     private function column(string $sql, string $table, string $column): ColumnDefinition
     {
         foreach ($this->parse($sql) as $definition) {
