@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\Methods;
 
-use CalebDW\PhpstanLaravel\Reflection\StaticMethodReflection;
 use CalebDW\PhpstanLaravel\Support\ContainerHelper;
 use Illuminate\Support\Str;
 use PHPStan\Analyser\OutOfClassScope;
@@ -65,8 +64,6 @@ final class ContractsMethodsExtension implements MethodsClassReflectionExtension
             return false;
         }
 
-        return new StaticMethodReflection(
-            $concreteReflection->getMethod($methodName, new OutOfClassScope()),
-        );
+        return $concreteReflection->getMethod($methodName, new OutOfClassScope());
     }
 }

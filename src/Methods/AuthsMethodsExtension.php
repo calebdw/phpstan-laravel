@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\Methods;
 
-use CalebDW\PhpstanLaravel\Reflection\StaticMethodReflection;
 use CalebDW\PhpstanLaravel\Support\AuthHelper;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Contracts\Auth\Access\Authorizable;
@@ -93,6 +92,6 @@ final class AuthsMethodsExtension implements MethodsClassReflectionExtension
             return false;
         }
 
-        return new StaticMethodReflection($classReflection->getMethod($methodName, new OutOfClassScope()));
+        return $classReflection->getMethod($methodName, new OutOfClassScope());
     }
 }

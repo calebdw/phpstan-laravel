@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\Methods;
 
-use CalebDW\PhpstanLaravel\Reflection\StaticMethodReflection;
 use CalebDW\PhpstanLaravel\Support\ManagerHelper;
 use CalebDW\PhpstanLaravel\Support\RecursionGuard;
 use Illuminate\Support\Manager;
@@ -64,7 +63,7 @@ final class ManagersMethodsExtension implements MethodsClassReflectionExtension
                 continue;
             }
 
-            return new StaticMethodReflection($type->getMethod($methodName, new OutOfClassScope()));
+            return $type->getMethod($methodName, new OutOfClassScope());
         }
 
         return false;
