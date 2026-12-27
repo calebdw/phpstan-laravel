@@ -10,11 +10,13 @@ use PhpMyAdmin\SqlParser\Exceptions\LexerException;
 use PhpMyAdmin\SqlParser\Exceptions\ParserException;
 use PhpMyAdmin\SqlParser\Parser;
 use PhpMyAdmin\SqlParser\Statements\CreateStatement;
+use PhpMyAdmin\SqlParser\Token;
 
 use function array_values;
+use function in_array;
 use function is_array;
+use function is_string;
 use function strtolower;
-use function trim;
 
 final class PhpMyAdminSqlParser implements SqlParser
 {
@@ -82,12 +84,22 @@ final class PhpMyAdminSqlParser implements SqlParser
     /** @return list<string> */
     private function resolveValues(CreateDefinition $definition): array
     {
-        $values = $definition->type->parameters ?? [];
+        if (! in_array($definition->type?->name, ['ENUM', 'SET'], true)) {
+            return [];
+        }
+
+        $values = $definition->type->parameters;
 
         $result = [];
 
         foreach ($values as $value) {
-            $result[] = trim((string) $value, "'\"");
+            $decoded = (new Token((string) $value, Token::TYPE_STRING))->value;
+
+            if (! is_string($decoded)) {
+                continue;
+            }
+
+            $result[] = $decoded;
         }
 
         return $result;
