@@ -30,6 +30,22 @@ the related model's builder, including custom builders. `withWhereHas` and
 [`builder-of`](custom-types.md#builder-of) for the `builder-of<User, 'posts'>`
 phpdoc form.
 
+## Column values
+
+`value()`, `soleValue()` and `valueOrFail()` infer the column type from the
+related model, just as they do on its Eloquent builder:
+
+```php
+$user->roles()->value('name');       // string|null
+$user->roles()->soleValue('name');   // string
+$user->roles()->valueOrFail('name'); // string
+```
+
+`value()` adds null for a missing row. The other methods throw for a missing
+row, but still return null when the selected attribute itself is nullable.
+Non-constant column names and raw expressions remain `mixed`. Overrides on
+custom builders or relations retain their declared return types.
+
 ## Pivot accessors
 
 `BelongsToMany` and `MorphToMany` results carry their pivot model, including a
