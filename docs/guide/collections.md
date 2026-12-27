@@ -29,6 +29,21 @@ type. Outside the class, filtering `ItemCollection<SpecialItem>` returns
 `ItemCollection<SpecialItem>`. Callback-based filtering can still narrow the
 value type when its condition establishes a more specific type.
 
+## List arrays
+
+`values()->all()` infers `list<TValue>`, and `keys()->all()` infers
+`list<TKey>`. For a `Collection<string, User>`:
+
+```php
+$users->values()->all();  // list<User>
+$users->keys()->all();    // list<string>
+```
+
+This applies to eager, lazy, and Eloquent collections, including inherited
+custom collections. Plain `all()` keeps its original array keys. Overridden
+`keys()`, `values()`, or `all()` methods retain their declared array types
+rather than being assumed to produce a list.
+
 ## pluck and keyBy
 
 `pluck` and `keyBy` resolve their column against the collection's value type,

@@ -54,6 +54,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-subclass-templates.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-generic-static-methods.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-helper.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/collection-list-all.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-map-spread.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-map-to-groups.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-nullsafe-chain.php');
