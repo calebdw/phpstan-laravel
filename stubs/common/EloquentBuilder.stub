@@ -845,6 +845,12 @@ class Builder
     public function qualifyColumn($column);
 
     /**
+     * @param model-property<TModel>|array<int, model-property<TModel>>|null $column
+     * @return int|false
+     */
+    public function touch($column = null);
+
+    /**
      * Qualify the given columns with the model's table.
      *
      * @param  array<model-property<TModel>|'*'>|\Illuminate\Contracts\Database\Query\Expression  $columns
