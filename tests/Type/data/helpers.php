@@ -204,8 +204,9 @@ function test(?int $value = 0, int|\Closure $intOrClosure = 0, int|\Closure $int
 
     assertType('bool|string|null', env('foo'));
     assertType('bool|string|null', env('foo', null));
-    assertType('120|bool|string', env('foo', 120));
-    assertType('bool|string', env('foo', ''));
+    assertType('120|bool|string|null', env('foo', 120));
+    assertType('bool|string|null', env('foo', ''));
+    assertType('bool|string|null', env('foo', false));
 
     assertType('true', literal(true));
     assertType('int<0, 10>', literal(random_int(0, 10)));
