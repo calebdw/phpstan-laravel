@@ -625,6 +625,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#model-and-route-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model and route keys
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#date-factory-types" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1471,6 +1482,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#model-and-route-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Model and route keys
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#date-factory-types" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1605,6 +1627,15 @@ fillable, table name&mdash;is read from an instantiated model rather than from t
 class, so Laravel's own boot sequence runs and anything a trait contributes is
 visible. A cast registered by a trait in a third-party package is understood for
 the same reason <code>HasUlids</code> is.</p>
+<h2 id="model-and-route-keys">Model and route keys<a class="headerlink" href="#model-and-route-keys" title="Permanent link">&para;</a></h2>
+<p><code>getKey()</code> resolves to the model's configured integer or string key type.
+<code>getRouteKey()</code> uses the same type by default, or the selected attribute's
+type when <code>getRouteKeyName()</code> names another attribute. Laravel 13's
+<code>#[RouteKey]</code> attribute is supported too.</p>
+<p>Both inferred types include null because a new model's attribute may be
+unset. Custom <code>getKey()</code> and <code>getRouteKey()</code> overrides keep their declared
+return types, including overrides supplied by traits. When the route key
+cannot be determined during analysis, its type remains <code>mixed</code>.</p>
 <h2 id="date-factory-types">Date factory types<a class="headerlink" href="#date-factory-types" title="Permanent link">&para;</a></h2>
 <p>The date class configured during <a href="../booting/">application boot</a> also determines
 the return types of <code>now()</code>, <code>today()</code>, the <code>Date</code> facade's supported factory
