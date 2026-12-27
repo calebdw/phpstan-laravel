@@ -104,8 +104,7 @@ class MigrationHelperTest extends PHPStanTestCase
             'offset' => 'non-negative-int',
             'balance' => 'int',
             'delta' => 'int',
-            // A YEAR column is not unsigned.
-            'opened_year' => 'int',
+            'opened_year' => 'int|numeric-string',
             'subject_type' => 'string',
             'subject_id' => 'non-negative-int',
         ], array_map(

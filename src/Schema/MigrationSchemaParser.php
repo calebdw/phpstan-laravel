@@ -760,10 +760,12 @@ final class MigrationSchemaParser
             case 'mediuminteger':
             case 'smallinteger':
             case 'tinyinteger':
-            // A YEAR column is not unsigned, and the dump parser reads it as a
-            // plain int too.
-            case 'year':
                 $table->setColumn(new Column($columnName, 'int', $nullable));
+
+                return;
+
+            case 'year':
+                $table->setColumn(new Column($columnName, 'int|numeric-string', $nullable));
 
                 return;
 

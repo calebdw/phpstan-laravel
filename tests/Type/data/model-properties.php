@@ -113,10 +113,10 @@ function test(
     assertType('non-falsy-string|null', $user->deleted_at?->format('d/m/Y'));
 
     assertType('string|null', $user->remember_token);
-    assertType('int', $user->birth_year);
+    assertType('int|numeric-string', $user->birth_year);
     assertType('string', $user->tz_stamp);
     assertType('string', $user->tz_time);
-    assertType('int|null', $user->nullable_year);
+    assertType('int|numeric-string|null', $user->nullable_year);
     assertType('string', $user->spatially_indexed);
     assertType('string|null', $user->deleted_datetime_at);
     assertType('string|null', $user->deleted_tz_at);

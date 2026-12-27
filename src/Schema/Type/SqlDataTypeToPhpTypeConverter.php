@@ -20,7 +20,8 @@ final class SqlDataTypeToPhpTypeConverter implements DataTypeToPhpTypeConverter
     {
         return match ($type) {
             'CHAR', 'CHARACTER', 'VARCHAR', 'CHARACTER VARYING', 'TINYTEXT', 'TEXT', 'MEDIUMTEXT', 'LONGTEXT', 'CLOB', 'BINARY', 'VARBINARY', 'DATE', 'DATETIME', 'TIMESTAMP', 'TIME', 'TINYBLOB', 'BLOB', 'MEDIUMBLOB', 'JSON' => 'string',
-            'BIT', 'TINYINT', 'SMALLINT', 'MEDIUMINT', 'INT', 'INTEGER', 'BIGINT', 'YEAR' => in_array('unsigned', $options, true) ? 'non-negative-int' : 'int',
+            'BIT', 'TINYINT', 'SMALLINT', 'MEDIUMINT', 'INT', 'INTEGER', 'BIGINT' => in_array('unsigned', $options, true) ? 'non-negative-int' : 'int',
+            'YEAR' => 'int|numeric-string',
             'DECIMAL', 'DEC', 'NUMERIC', 'FIXED', 'FLOAT', 'DOUBLE', 'DOUBLE PRECISION', 'REAL' => 'float',
             'BOOL', 'BOOLEAN' => 'bool',
             'ENUM' => $values === [] ? 'string' : TypeCombinator::union(...array_map(

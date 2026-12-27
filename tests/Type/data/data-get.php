@@ -63,8 +63,8 @@ function test(
     assertType('list<string>', data_get($rows, '*.name'));
     assertType('list<string|null>', data_get($contacts, '*.email', 5));
     assertType('string', data_get($user, 'name'));
-    assertType('int|null', data_get($user, 'nullable_year'));
-    assertType("'none'|int", data_get($user, 'nullable_year', 'none'));
+    assertType('int|numeric-string|null', data_get($user, 'nullable_year'));
+    assertType("'none'|int|numeric-string", data_get($user, 'nullable_year', 'none'));
     assertType('list<string>', data_get($users, '*.name'));
 
     assertType('list<int>', data_get($deep, 'a.*.b.*'));

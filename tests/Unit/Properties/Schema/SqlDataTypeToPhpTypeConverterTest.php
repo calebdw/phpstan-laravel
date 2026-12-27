@@ -34,6 +34,15 @@ class SqlDataTypeToPhpTypeConverterTest extends TestCase
     }
 
     #[Test]
+    public function it_preserves_numeric_strings_for_year_columns(): void
+    {
+        $converter = new SqlDataTypeToPhpTypeConverter();
+
+        self::assertSame('int|numeric-string', $converter->convert('YEAR'));
+        self::assertSame('int|numeric-string', $converter->convert('YEAR', ['unsigned', 'zerofill']));
+    }
+
+    #[Test]
     public function it_falls_back_to_mixed_for_unknown_types(): void
     {
         $this->assertSame('mixed', (new SqlDataTypeToPhpTypeConverter())->convert('JSONB'));
