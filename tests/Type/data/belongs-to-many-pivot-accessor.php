@@ -41,7 +41,15 @@ function test(Member $member, string $accessor, bool $condition): void
     assertType('BelongsToManyPivotAccessor\Subscription', $member->podcasts()->firstOrFail()->subscription);
     assertType('(BelongsToManyPivotAccessor\Podcast&object{subscription: BelongsToManyPivotAccessor\Subscription})|null', $member->podcasts()->first());
     assertType('BelongsToManyPivotAccessor\Subscription', $member->podcasts()->findOrFail(1)->subscription);
-    assertType('BelongsToManyPivotAccessor\Subscription', $member->podcasts()->create()->subscription);
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->create());
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->firstOrNew());
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->findOrNew(1));
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->firstOrCreate());
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->createOrFirst([]));
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->updateOrCreate([]));
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->save(new Podcast()));
+    assertType('BelongsToManyPivotAccessor\Podcast', $member->podcasts()->saveQuietly(new Podcast()));
+    assertType('array<int, BelongsToManyPivotAccessor\Podcast>', $member->podcasts()->createMany([]));
     assertType('BelongsToManyPivotAccessor\Subscription', $member->belongsToMany(Podcast::class)->using(Subscription::class)->as('subscription')->firstOrFail()->subscription);
     assertType('Illuminate\Database\Eloquent\Collection<int, BelongsToManyPivotAccessor\Podcast&object{subscription: BelongsToManyPivotAccessor\Subscription}>', $member->podcasts()->get());
     assertType('Illuminate\Database\Eloquent\Collection<int, BelongsToManyPivotAccessor\Podcast&object{subscription: BelongsToManyPivotAccessor\Subscription}>', $member->podcasts()->getResults());

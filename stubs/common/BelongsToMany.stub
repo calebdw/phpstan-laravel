@@ -21,9 +21,9 @@ class BelongsToMany extends Relation
      * @param float|int $default
      * @param float|int $step
      * @param array<model-property<TRelatedModel>, mixed> $extra
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      */
-    public function incrementOrCreate(array $attributes, string $column = 'count', $default = 1, $step = 1, array $extra = []);
+     public function incrementOrCreate(array $attributes, string $column = 'count', $default = 1, $step = 1, array $extra = []);
 
     /**
      * Prepare the query builder for query execution.
@@ -64,7 +64,7 @@ class BelongsToMany extends Relation
      * @return (
      *     $id is (\Illuminate\Contracts\Support\Arrayable<array-key, mixed>|array<mixed>)
      *     ? \Illuminate\Database\Eloquent\Collection<int, TRelatedModel&object{TAccessor: TPivotModel}>
-     *     : TRelatedModel&object{TAccessor: TPivotModel}
+     *     : TRelatedModel
      * )
      */
     public function findOrNew($id, $columns = ['*']);
@@ -74,9 +74,9 @@ class BelongsToMany extends Relation
      *
      * @param  array<model-property<TRelatedModel>, mixed>  $attributes
      * @param  array<model-property<TRelatedModel>, mixed>  $values
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      */
-    public function firstOrNew(array $attributes = [], array $values = []);
+     public function firstOrNew(array $attributes = [], array $values = []);
 
     /**
      * Get the first record matching the attributes. If the record is not found, create it.
@@ -85,9 +85,9 @@ class BelongsToMany extends Relation
      * @param  array<model-property<TRelatedModel>, mixed>  $values
      * @param  array<string, mixed>  $joining
      * @param  bool  $touch
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      */
-    public function firstOrCreate(array $attributes = [], array $values = [], array $joining = [], $touch = true);
+     public function firstOrCreate(array $attributes = [], array $values = [], array $joining = [], $touch = true);
 
     /**
      * Attempt to create the record. If a unique constraint violation occurs, attempt to find the matching record.
@@ -96,7 +96,7 @@ class BelongsToMany extends Relation
      * @param  array<model-property<TRelatedModel>, mixed>  $values
      * @param  array<string, mixed>  $joining
      * @param  bool  $touch
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      *
      * @throws \Illuminate\Database\UniqueConstraintViolationException
      */
@@ -109,9 +109,9 @@ class BelongsToMany extends Relation
      * @param  array<model-property<TRelatedModel>, mixed>  $values
      * @param  array<string, mixed>  $joining
      * @param  bool  $touch
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      */
-    public function updateOrCreate(array $attributes, array $values = [], array $joining = [], $touch = true);
+     public function updateOrCreate(array $attributes, array $values = [], array $joining = [], $touch = true);
 
     /**
      * Find a related model by its primary key.
@@ -351,9 +351,9 @@ class BelongsToMany extends Relation
      * @param  TRelatedModel  $model
      * @param  array<model-string<TPivotModel>, mixed>  $pivotAttributes
      * @param  bool  $touch
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      */
-    public function save(Model $model, array $pivotAttributes = [], $touch = true);
+     public function save(Model $model, array $pivotAttributes = [], $touch = true);
 
     /**
      * Save a new model without raising any events and attach it to the parent model.
@@ -361,9 +361,9 @@ class BelongsToMany extends Relation
      * @param  TRelatedModel  $model
      * @param  array<model-string<TPivotModel>, mixed>  $pivotAttributes
      * @param  bool  $touch
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      */
-    public function saveQuietly(Model $model, array $pivotAttributes = [], $touch = true);
+     public function saveQuietly(Model $model, array $pivotAttributes = [], $touch = true);
 
     /**
      * Create a new instance of the related model.
@@ -371,16 +371,65 @@ class BelongsToMany extends Relation
      * @param  array<model-property<TRelatedModel>, mixed>  $attributes
      * @param  array<string, mixed>  $joining
      * @param  bool  $touch
-     * @return TRelatedModel&object{TAccessor: TPivotModel}
+     * @return TRelatedModel
      */
-    public function create(array $attributes = [], array $joining = [], $touch = true);
+     public function create(array $attributes = [], array $joining = [], $touch = true);
 
     /**
      * Create an array of new instances of the related models.
      *
      * @param  iterable<array<model-property<TRelatedModel>, mixed>>  $records
      * @param  array<array-key, mixed>  $joinings
-     * @return array<int, TRelatedModel&object{TAccessor: TPivotModel}>
+     * @return array<int, TRelatedModel>
      */
-    public function createMany(iterable $records, array $joinings = []);
+     public function createMany(iterable $records, array $joinings = []);
+
+    /**
+     * @param array<model-property<TRelatedModel>, mixed> $attributes
+     * @param array<string, mixed> $joining
+     * @param bool $touch
+     * @return TRelatedModel
+     */
+     public function createQuietly(array $attributes = [], array $joining = [], $touch = true);
+
+    /**
+     * @param iterable<array<model-property<TRelatedModel>, mixed>> $records
+     * @param array<array-key, mixed> $joinings
+     * @return array<int, TRelatedModel>
+     */
+     public function createManyQuietly(iterable $records, array $joinings = []);
+
+    /**
+     * @param array<model-property<TRelatedModel>, mixed> $attributes
+     * @param array<string, mixed> $joining
+     * @param bool $touch
+     * @return TRelatedModel
+     */
+     public function forceCreate(array $attributes = [], array $joining = [], $touch = true);
+
+    /**
+     * @param array<model-property<TRelatedModel>, mixed> $attributes
+     * @param array<string, mixed> $joining
+     * @param bool $touch
+     * @return TRelatedModel
+     */
+     public function forceCreateQuietly(array $attributes = [], array $joining = [], $touch = true);
+
+    /**
+     * @param array<model-property<TRelatedModel>, mixed> $attributes
+     * @param array<model-property<TRelatedModel>, mixed>|(\Closure(): array<model-property<TRelatedModel>, mixed>) $values
+     * @param array<string, mixed> $joining
+     * @param bool $touch
+     * @return TRelatedModel
+     */
+     public function restoreOrCreate(array $attributes = [], Closure|array $values = [], array $joining = [], $touch = true);
+
+    /**
+     * @param array<model-property<TRelatedModel>, mixed> $attributes
+     * @param array<model-property<TRelatedModel>, mixed>|(\Closure(): array<model-property<TRelatedModel>, mixed>) $values
+     * @param array<string, mixed> $joining
+     * @param bool $touch
+     * @return TRelatedModel
+     */
+     public function createOrRestore(array $attributes = [], Closure|array $values = [], array $joining = [], $touch = true);
 }

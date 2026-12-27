@@ -183,6 +183,16 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/view.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/where-relation.php');
 
+        if (laravel_version_compare('13.33.0', '>=')) {
+            yield from self::gatherAssertTypes(__DIR__ . '/data/belongs-to-many-quiet.php');
+        }
+
+        if (laravel_version_compare('13.39.0', '>=')) {
+            yield from self::gatherAssertTypes(__DIR__ . '/data/belongs-to-many-force-restore.php');
+        } else {
+            yield from self::gatherAssertTypes(__DIR__ . '/data/belongs-to-many-forwarded-create.php');
+        }
+
         if (laravel_version_compare('13.0.0', '>=')) {
             yield from self::gatherAssertTypes(__DIR__ . '/data/l13-builder-attributes.php');
             yield from self::gatherAssertTypes(__DIR__ . '/data/l13-cache-remember.php');

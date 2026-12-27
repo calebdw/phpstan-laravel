@@ -401,6 +401,32 @@ class IntegrationTest extends PHPStanTestCase
             true,
         ];
 
+        if (laravel_version_compare('13.33.0', '>=')) {
+            yield 'belongs-to-many-quiet' => [
+                __DIR__ . '/data/model-property-belongs-to-many-quiet.php',
+                [
+                    4 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::createQuietly() expects array<model property of App\Role, mixed>, array<string, string> given.'],
+                    5 => ['Parameter #1 $records of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::createManyQuietly() expects iterable<array<model property of App\Role, mixed>>, array<int, array<string, string>> given.'],
+                ],
+            ];
+        }
+
+        if (laravel_version_compare('13.39.0', '>=')) {
+            yield 'belongs-to-many-force-restore' => [
+                __DIR__ . '/data/model-property-belongs-to-many-force-restore.php',
+                [
+                    4 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::forceCreate() expects array<model property of App\Role, mixed>, array<string, string> given.'],
+                    5 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::forceCreateQuietly() expects array<model property of App\Role, mixed>, array<string, string> given.'],
+                    6 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::restoreOrCreate() expects array<model property of App\Role, mixed>, array<string, string> given.'],
+                    7 => ['Parameter #2 $values of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::restoreOrCreate() expects array<model property of App\Role, mixed>|(Closure(): array<string, mixed>), array{missing: \'value\'} given.'],
+                    8 => ['Parameter #2 $values of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::restoreOrCreate() expects array<model property of App\Role, mixed>|(Closure(): array<string, mixed>), Closure(): array{missing: \'value\'} given.'],
+                    9 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::createOrRestore() expects array<model property of App\Role, mixed>, array<string, string> given.'],
+                    10 => ['Parameter #2 $values of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::createOrRestore() expects array<model property of App\Role, mixed>|(Closure(): array<string, mixed>), array{missing: \'value\'} given.'],
+                    11 => ['Parameter #2 $values of method Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Role,App\User,Illuminate\Database\Eloquent\Relations\Pivot,string>::createOrRestore() expects array<model property of App\Role, mixed>|(Closure(): array<string, mixed>), Closure(): array{missing: \'value\'} given.'],
+                ],
+            ];
+        }
+
         yield 'belongs-to-many-properties' => [
             __DIR__ . '/data/model-property-belongs-to-many.php',
             [
