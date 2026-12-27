@@ -1,6 +1,7 @@
 includes:
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+    - phpstan-optional-dependencies.php
     - extension.neon
 parameters:
     level: 8
@@ -13,12 +14,6 @@ parameters:
         # run the missing library's adapter references classes that genuinely
         # are not there. Scoped to the adapters, which exist only to call
         # into their library, so nothing else is hidden.
-        - identifier: class.notFound
-          path: src/Schema/Sql/IamcalSqlParser.php
-          reportUnmatched: false
-        - identifier: class.notFound
-          path: src/Schema/Sql/SchemaColumnParser.php
-          reportUnmatched: false
         - identifier: class.notFound
           path: src/Schema/Sql/PhpMyAdminSqlParser.php
           reportUnmatched: false
