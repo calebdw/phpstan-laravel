@@ -1572,13 +1572,15 @@ its handling of repeated model names in nested namespaces.
 Model unions and unions of resource-class strings are resolved member by
 member, including a nullable class argument that enables default discovery.</p>
 <p>Discovery uses static reflection, not model construction or application
-callbacks. Laravel's installed resolver reads attributes on the concrete
-class only: a parent's or trait's <code>UseResource</code> declaration is not assumed
-to apply. A custom <code>toResource()</code> keeps its declared return type. Custom
-discovery hooks, overridden resource <code>make()</code> methods, and unresolved classes
-fall back to the declared <code>toResource()</code> return type rather than assuming
-they follow Laravel's default implementation. This also applies to third-party
-traits with different attribute-inheritance rules.</p>
+callbacks. Concrete <code>UseResource</code> attributes and naming conventions are
+resolved without assuming that a parent's or trait's declaration applies.
+On Laravel versions that fall back to parent attributes, those unresolved
+cases retain the declared return type. A custom <code>toResource()</code> keeps its
+declared return type. Custom discovery hooks, overridden resource <code>make()</code>
+methods, and unresolved classes fall back to the declared <code>toResource()</code>
+return type rather than assuming they follow Laravel's default implementation.
+This also applies to third-party traits with different attribute-inheritance
+rules.</p>
 <h2 id="resource-collections-and-pagination">Resource collections and pagination<a class="headerlink" href="#resource-collections-and-pagination" title="Permanent link">&para;</a></h2>
 <p><code>toResourceCollection()</code> supports <code>Illuminate\Support\Collection</code>, Eloquent
 collections, and simple, length-aware, and cursor paginators. It retains the
@@ -1611,9 +1613,9 @@ fallback:</p>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nx">DepartmentResource</span><span class="o">::</span><span class="na">collection</span><span class="p">(</span><span class="nv">$departments</span><span class="p">);</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1">// AnonymousResourceCollection&lt;int, DepartmentResource&gt;</span>
 </span></code></pre></div>
-<p>Laravel's automatic discovery inspects the item at index <code>0</code>, not the first
-iteration value. Use an explicit resource class or reindex with <code>values()</code>
-when a non-empty collection has no key <code>0</code>.</p>
+<p>Before Laravel 13.40, automatic discovery inspects index <code>0</code>; use an explicit
+resource class or reindex with <code>values()</code> when a non-empty collection has no
+key <code>0</code>. Laravel 13.40 and later inspect the first iteration value instead.</p>
 <p>Named arguments, unions of model or resource-class types, and custom
 collection subclasses are supported. Unbounded or extensible resource-class
 strings retain the declared fallback where subclasses could override the
