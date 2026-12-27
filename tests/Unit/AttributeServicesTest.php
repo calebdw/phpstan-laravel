@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use CalebDW\PhpstanLaravel\ReturnTypes\Methods\EloquentPluckExtension;
+use CalebDW\PhpstanLaravel\ReturnTypes\Methods\ToResourceCollectionExtension;
 use CalebDW\PhpstanLaravel\Rules\CheckDispatchArgumentTypesCompatibleWithClassConstructorRule;
 use CalebDW\PhpstanLaravel\Rules\ConfigAccessorRule;
 use CalebDW\PhpstanLaravel\Rules\NoModelMakeRule;
@@ -32,6 +33,7 @@ class AttributeServicesTest extends PHPStanTestCase
 
         self::assertCount(2, $container->findServiceNamesByType(CheckDispatchArgumentTypesCompatibleWithClassConstructorRule::class));
         self::assertCount(2, $container->findServiceNamesByType(EloquentPluckExtension::class));
+        self::assertCount(3, $container->findServiceNamesByType(ToResourceCollectionExtension::class));
         self::assertCount(4, $container->findServiceNamesByType(AbortIfFunctionTypeSpecifyingExtension::class));
     }
 

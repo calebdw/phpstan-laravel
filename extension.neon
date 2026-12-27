@@ -102,6 +102,15 @@ expandRelativePaths:
   - '[parameters][laravel][viewDirectories][]'
 
 services:
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\ToResourceCollectionExtension
+    arguments: {class: Illuminate\Support\Collection}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\ToResourceCollectionExtension
+    arguments: {class: Illuminate\Pagination\AbstractPaginator}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
+  - class: CalebDW\PhpstanLaravel\ReturnTypes\Methods\ToResourceCollectionExtension
+    arguments: {class: Illuminate\Pagination\AbstractCursorPaginator}
+    tags: [phpstan.broker.dynamicMethodReturnTypeExtension]
   - class: CalebDW\PhpstanLaravel\Types\AbortIfFunctionTypeSpecifyingExtension
     arguments: {methodName: 'abort', negate: false}
     tags: [phpstan.typeSpecifier.functionTypeSpecifyingExtension]

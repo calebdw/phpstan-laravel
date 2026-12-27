@@ -23,6 +23,12 @@ class IntegrationTest extends PHPStanTestCase
     {
         self::getContainer();
 
+        yield 'resource-collections' => [
+            __DIR__ . '/data/resource-collections.php',
+            [44 => ['Call to an undefined method ResourceCollectionsIntegration\UserResource::missingResourceMethod().']],
+            true,
+        ];
+
         yield 'resource-inference' => [
             __DIR__ . '/data/resource-inference.php',
             [46 => ['Parameter #1 $string of function strlen expects string, int<0, max> given.']],

@@ -183,9 +183,13 @@ final class CollectionHelper
     {
         $inferred = [];
 
-        foreach (['TKey' => $keyType, 'TValue' => $valueType] as $name => $received) {
-            $pattern = $collection->getTemplateType(Enumerable::class, $name);
-            $types   = $pattern instanceof TemplateType
+        foreach (
+            [
+                [$collection->getIterableKeyType(), $keyType],
+                [$collection->getIterableValueType(), $valueType],
+            ] as [$pattern, $received]
+        ) {
+            $types = $pattern instanceof TemplateType
                 ? [$pattern->getName() => $received]
                 : $pattern->inferTemplateTypes($received)->getTypes();
 

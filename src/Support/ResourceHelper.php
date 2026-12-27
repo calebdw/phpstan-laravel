@@ -94,10 +94,26 @@ final class ResourceHelper
             return $this->resourceType($attribute);
         }
 
+        foreach ($this->resourceNames($model) as $candidate) {
+            if ($this->reflectionProvider->hasClass($candidate)) {
+                return $this->resourceType($candidate);
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<string> */
+    public function resourceNames(ClassReflection $model): array
+    {
+        if (! $model->hasNativeMethod('guessResourceName') || $model->getNativeMethod('guessResourceName')->getDeclaringClass()->getName() !== Model::class) {
+            return [];
+        }
+
         $name = $model->getName();
 
         if (! Str::contains($name, '\\Models\\')) {
-            return null;
+            return [];
         }
 
         $relative = Str::after($name, '\\Models\\');
@@ -114,13 +130,49 @@ final class ResourceHelper
 
         $resource = Str::before($name, '\\Models') . '\\Http\\Resources\\' . $relative;
 
-        foreach ([$resource . 'Resource', $resource] as $candidate) {
-            if ($this->reflectionProvider->hasClass($candidate)) {
-                return $this->resourceType($candidate);
+        return [$resource . 'Resource', $resource];
+    }
+
+    /**
+     * @param callable(string, bool): (Type|null) $resolve
+     * @param callable(): (Type|null)             $discover
+     */
+    public function resolveClassArgument(Type|null $argument, callable $resolve, callable $discover, Type $fallback): Type
+    {
+        if ($argument === null) {
+            return $discover() ?? $fallback;
+        }
+
+        $results = [];
+
+        foreach (TypeUtils::flattenTypes($argument) as $type) {
+            if ($type->isNull()->yes()) {
+                $results[] = $discover() ?? $fallback;
+                continue;
+            }
+
+            $strings = $type->getConstantStrings();
+
+            if ($strings !== []) {
+                foreach ($strings as $string) {
+                    $results[] = $resolve($string->getValue(), true) ?? $fallback;
+                }
+
+                continue;
+            }
+
+            $classes = $type->isClassString()->yes() ? $type->getClassStringObjectType()->getObjectClassReflections() : [];
+
+            if ($classes === []) {
+                $results[] = $fallback;
+            }
+
+            foreach ($classes as $class) {
+                $results[] = $resolve($class->getName(), $class->isFinal()) ?? $fallback;
             }
         }
 
-        return null;
+        return $results === [] ? $fallback : TypeCombinator::union(...$results);
     }
 
     public function conditionalValue(

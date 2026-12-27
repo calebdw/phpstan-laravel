@@ -1,0 +1,32 @@
+<?php
+
+namespace Illuminate\Http\Resources\Json;
+
+class JsonResource
+{
+}
+
+/**
+ * @template TKey of array-key = array-key
+ * @template TResource = mixed
+ *
+ * @implements \IteratorAggregate<TKey, TResource>
+ */
+class ResourceCollection extends JsonResource implements \Countable, \IteratorAggregate
+{
+    /** @var \Illuminate\Support\Collection<TKey, TResource>|null */
+    public $collection;
+
+    /** @return \ArrayIterator<TKey, TResource> */
+    public function getIterator();
+}
+
+/**
+ * @template TKey of array-key = array-key
+ * @template TResource = mixed
+ *
+ * @extends ResourceCollection<TKey, TResource>
+ */
+class AnonymousResourceCollection extends ResourceCollection
+{
+}

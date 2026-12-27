@@ -17,6 +17,8 @@ use PhpParser\Node\Name;
 use PHPStan\Analyser\ArgumentsNormalizer;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
+use PHPStan\Reflection\ExtendedMethodReflection;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
@@ -128,6 +130,16 @@ final class CallHelper
             ParametersAcceptorSelector::selectFromArgs($scope, $args, $reflection->getVariants(), $reflection->getNamedArgumentsVariants()),
             $args,
         );
+    }
+
+    public function returnType(MethodReflection $method, CallLike $call, Scope $scope): Type
+    {
+        return ParametersAcceptorSelector::selectFromArgs(
+            $scope,
+            $call->getArgs(),
+            $method->getVariants(),
+            $method instanceof ExtendedMethodReflection ? $method->getNamedArgumentsVariants() : null,
+        )->getReturnType();
     }
 
     public function receiverType(MethodCall|New_|NullsafeMethodCall|StaticCall $node, Scope $scope): Type
