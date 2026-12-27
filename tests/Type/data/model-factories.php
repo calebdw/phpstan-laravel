@@ -67,6 +67,8 @@ function test(?int $foo): void {
     assertType('Database\Factories\UserFactory', User::factory()->unverified());
     assertType('Database\Factories\UserFactory', User::factory()->afterMaking(fn (User $user) => $user));
     assertType('Database\Factories\UserFactory', User::factory()->afterCreating(fn (User $user) => $user));
+    User::factory()->afterCreating(fn ($m, $p) => assertType('App\User', $m));
+    User::factory()->afterCreating(fn ($m, $p) => assertType('Illuminate\Database\Eloquent\Model|null', $p));
     assertType('Database\Factories\Domain\Foo\UserFactory', \App\Domain\Foo\User::factory());
 
     assertType('Database\Factories\Post\PostFactory', Post::factory());
