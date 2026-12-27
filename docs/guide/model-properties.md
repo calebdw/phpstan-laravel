@@ -135,6 +135,10 @@ function sortBy(string $column): void
 sortBy('emaiil');  // Property 'emaiil' does not exist in App\User model.
 ```
 
+`qualifyColumn('*')` and `qualifyColumns(['id', '*'])` accept the wildcard
+on Eloquent builders and relations, allowing selections such as `users.*`.
+Other column names are still checked, even alongside `'*'`.
+
 It is a type rather than a rule, which is why it has no `laravel.` identifier:
 the option activates [`model-property`](custom-types.md), and PHPStan's ordinary
 argument checks do the reporting, under identifiers like `argument.type`.
