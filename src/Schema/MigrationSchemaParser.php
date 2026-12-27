@@ -421,10 +421,60 @@ final class MigrationSchemaParser
             $firstArg  = $firstMethodCall->getArgs()[0]->value ?? null;
             $secondArg = $firstMethodCall->getArgs()[1]->value ?? null;
 
+            if (strtolower($firstMethodCall->name->name) === 'dropcolumn') {
+                foreach ($firstMethodCall->getArgs() as $argument) {
+                    if ($argument->unpack) {
+                        continue;
+                    }
+
+                    $columns = $argument->value instanceof Array_ ? $argument->value->items : [$argument];
+
+                    foreach ($columns as $column) {
+                        if ($column->unpack) {
+                            continue;
+                        }
+
+                        $name = $this->resolveName($column->value);
+
+                        if ($name === null) {
+                            continue;
+                        }
+
+                        $table->dropColumn($name);
+                    }
+                }
+
+                continue;
+            }
+
             // The methods that name their column after a model rather than
             // passing one, so the column has to be derived before the name
             // based dispatch below can do anything with it.
             if (in_array($firstMethodCall->name->name, self::MODEL_KEYED_METHODS, true)) {
+                $modelArg  = $firstMethodCall->getArg('model', 0);
+                $columnArg = $firstMethodCall->getArg('column', 1);
+
+                if ($modelArg === null || $modelArg->unpack || $columnArg?->unpack) {
+                    continue;
+                }
+
+                $firstArg   = $modelArg->value;
+                $secondArg  = $columnArg?->value;
+                $dropping   = in_array($firstMethodCall->name->name, ['dropForeignIdFor', 'dropConstrainedForeignIdFor'], true);
+                $columnName = $secondArg === null ? null : $this->resolveName($secondArg);
+
+                if ($dropping && $secondArg !== null) {
+                    if ($columnName === null && ! ($secondArg instanceof ConstFetch && $secondArg->name->toLowerString() === 'null')) {
+                        continue;
+                    }
+
+                    if ($columnName !== null && $columnName !== '' && $columnName !== '0') {
+                        $table->dropColumn($columnName);
+
+                        continue;
+                    }
+                }
+
                 if (
                     $firstArg instanceof ClassConstFetch
                     && $firstArg->class instanceof Name
@@ -443,11 +493,15 @@ final class MigrationSchemaParser
                     continue;
                 }
 
-                $columnName = $secondArg === null
-                    ? $model->getForeignKey()
-                    : $this->resolveName($secondArg) ?? $model->getForeignKey();
+                if ($dropping || $secondArg === null) {
+                    $columnName = $model->getForeignKey();
+                }
 
-                if (in_array($firstMethodCall->name->name, ['dropForeignIdFor', 'dropConstrainedForeignIdFor'], true)) {
+                if ($columnName === null) {
+                    continue;
+                }
+
+                if ($dropping) {
                     $table->dropColumn($columnName);
 
                     continue;
@@ -469,18 +523,6 @@ final class MigrationSchemaParser
             $columnName = $firstArg === null ? null : $this->resolveName($firstArg);
 
             if ($columnName === null) {
-                if ($firstArg instanceof Array_ && $firstMethodCall->name->name === 'dropColumn') {
-                    foreach ($firstArg->items as $arrayItem) {
-                        $droppedColumn = $this->resolveName($arrayItem->value);
-
-                        if ($droppedColumn === null) {
-                            continue;
-                        }
-
-                        $table->dropColumn($droppedColumn);
-                    }
-                }
-
                 switch (strtolower($firstMethodCall->name->name)) {
                     case 'droptimestamps':
                     case 'droptimestampstz':

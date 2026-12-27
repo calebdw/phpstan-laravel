@@ -134,6 +134,67 @@ class MigrationSchemaParserTest extends PHPStanTestCase
         self::assertSame('string', $table->columns['slug']->readableType);
     }
 
+    /** @return iterable<string, array{string, list<string>}> */
+    public static function columnDrops(): iterable
+    {
+        yield 'variadic' => ["dropColumn('user_id', 'editor_id')", ['kept']];
+        yield 'array' => ["dropColumn(['user_id', 'editor_id'])", ['kept']];
+        yield 'named array' => ["dropColumn(columns: ['user_id', 'editor_id'])", ['kept']];
+        yield 'unknown argument' => ["dropColumn(\$unknown, 'editor_id')", ['user_id', 'kept']];
+        yield 'unpacked argument' => ['dropColumn(...$unknown)', ['user_id', 'editor_id', 'kept']];
+        yield 'constrained column' => ["dropConstrainedForeignId('editor_id')", ['user_id', 'kept']];
+
+        foreach (['dropForeignIdFor', 'dropConstrainedForeignIdFor'] as $method) {
+            yield $method . ' explicit' => [$method . "(\\MissingModel::class, 'editor_id')", ['user_id', 'kept']];
+            yield $method . ' reordered' => [$method . "(column: 'editor_id', model: \\App\\User::class)", ['user_id', 'kept']];
+            yield $method . ' default' => [$method . '(\\App\\User::class)', ['editor_id', 'kept']];
+            yield $method . ' null' => [$method . '(\\App\\User::class, null)', ['editor_id', 'kept']];
+            yield $method . ' empty' => [$method . "(\\App\\User::class, '')", ['editor_id', 'kept']];
+            yield $method . ' zero' => [$method . "(\\App\\User::class, '0')", ['editor_id', 'kept']];
+            yield $method . ' unknown' => [$method . '(\\App\\User::class, $unknown)', ['user_id', 'editor_id', 'kept']];
+            yield $method . ' unpacked' => [$method . '(...$unknown)', ['user_id', 'editor_id', 'kept']];
+        }
+    }
+
+    /** @param list<string> $remaining */
+    #[DataProvider('columnDrops')]
+    public function testColumnDropsPreserveUnresolvedColumns(string $drop, array $remaining): void
+    {
+        $parser       = self::getContainer()->getService('currentPhpVersionSimpleDirectParser');
+        $schemaParser = new MigrationSchemaParser(
+            $this->modelDatabaseHelper,
+            $this->modelHelper,
+            $this->createReflectionProvider(),
+            self::getContainer()->getByType(InitializerExprTypeResolver::class),
+            self::getContainer()->getByType(SqlSchemaHelper::class),
+        );
+
+        $statements = $parser->parseString(sprintf(<<<'PHP'
+            <?php
+
+            use Illuminate\Database\Schema\Blueprint;
+            use Illuminate\Support\Facades\Schema;
+
+            class DropColumns
+            {
+                public function up(): void
+                {
+                    Schema::create('drop_columns', function (Blueprint $table) {
+                        $table->foreignId('user_id');
+                        $table->foreignId('editor_id');
+                        $table->string('kept');
+                        $table->%s;
+                    });
+                }
+            }
+            PHP, $drop));
+
+        $schemaParser->addStatements($statements);
+        $table = $this->modelDatabaseHelper->connections[$this->defaultConnection]->tables['drop_columns'];
+
+        self::assertSame($remaining, array_keys($table->columns));
+    }
+
     #[Test]
     public function it_resolves_column_constant_initializers(): void
     {
