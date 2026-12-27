@@ -124,6 +124,12 @@ final class ResourceCollectionHelper
             }
         }
 
+        foreach (['first', 'newResourceCollectionFromAttributes'] as $method) {
+            if ($receiver->hasNativeMethod($method) && ! $this->isFrameworkMethod($receiver, $method)) {
+                return null;
+            }
+        }
+
         if ($input->getIterableValueType() instanceof NeverType || $input->isIterableAtLeastOnce()->no()) {
             return new GenericObjectType(ResourceCollection::class, [new NeverType(), new NeverType()]);
         }

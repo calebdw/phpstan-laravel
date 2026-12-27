@@ -32,6 +32,7 @@ use ResourceCollections\DepartmentResource;
 use ResourceCollections\GenericAttributed;
 
 use function collect;
+use function Orchestra\Testbench\laravel_version_compare;
 
 final class ResourceCollectionHelperTest extends PHPStanTestCase
 {
@@ -119,11 +120,22 @@ final class ResourceCollectionHelperTest extends PHPStanTestCase
         }
     }
 
-    public function testRuntimeDiscoveryRequiresIndexZero(): void
+    public function testKeyedDiscoveryMatchesLaravelVersion(): void
     {
-        $this->expectException(LogicException::class);
+        $collection = new Collection(['first' => new Department()]);
 
-        (new Collection(['first' => new Department()]))->toResourceCollection();
+        if (laravel_version_compare('13.40.0', '<')) {
+            $this->expectException(LogicException::class);
+            $collection->toResourceCollection();
+
+            return;
+        }
+
+        $resources = $collection->toResourceCollection();
+
+        self::assertNotNull($resources->collection);
+        self::assertSame(['first'], $resources->collection->keys()->all());
+        self::assertInstanceOf(DepartmentResource::class, $resources->collection->get('first'));
     }
 
     /** @return list<string> */

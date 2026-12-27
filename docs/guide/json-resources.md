@@ -28,13 +28,15 @@ Model unions and unions of resource-class strings are resolved member by
 member, including a nullable class argument that enables default discovery.
 
 Discovery uses static reflection, not model construction or application
-callbacks. Laravel's installed resolver reads attributes on the concrete
-class only: a parent's or trait's `UseResource` declaration is not assumed
-to apply. A custom `toResource()` keeps its declared return type. Custom
-discovery hooks, overridden resource `make()` methods, and unresolved classes
-fall back to the declared `toResource()` return type rather than assuming
-they follow Laravel's default implementation. This also applies to third-party
-traits with different attribute-inheritance rules.
+callbacks. Concrete `UseResource` attributes and naming conventions are
+resolved without assuming that a parent's or trait's declaration applies.
+On Laravel versions that fall back to parent attributes, those unresolved
+cases retain the declared return type. A custom `toResource()` keeps its
+declared return type. Custom discovery hooks, overridden resource `make()`
+methods, and unresolved classes fall back to the declared `toResource()`
+return type rather than assuming they follow Laravel's default implementation.
+This also applies to third-party traits with different attribute-inheritance
+rules.
 
 ## Resource collections and pagination
 
@@ -77,9 +79,9 @@ DepartmentResource::collection($departments);
 // AnonymousResourceCollection<int, DepartmentResource>
 ```
 
-Laravel's automatic discovery inspects the item at index `0`, not the first
-iteration value. Use an explicit resource class or reindex with `values()`
-when a non-empty collection has no key `0`.
+Before Laravel 13.40, automatic discovery inspects index `0`; use an explicit
+resource class or reindex with `values()` when a non-empty collection has no
+key `0`. Laravel 13.40 and later inspect the first iteration value instead.
 
 Named arguments, unions of model or resource-class types, and custom
 collection subclasses are supported. Unbounded or extensible resource-class

@@ -30,7 +30,7 @@ class ItemResource extends JsonResource {}
 class InvoiceResource extends JsonResource
 {
     /** @return array<string, mixed> */
-    public function toArray($request): array
+    public function toArray(mixed $request): array
     {
         return [
             'items' => $this->whenLoaded('items', fn ($v) => $v->map(fn ($m) => $m->toResource())),

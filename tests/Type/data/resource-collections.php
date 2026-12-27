@@ -133,6 +133,24 @@ namespace ResourceCollections {
         }
     }
 
+    /** @extends Collection<int, Department> */
+    class CustomFirst extends Collection
+    {
+        public function first(?callable $callback = null, $default = null): mixed
+        {
+            throw new \LogicException('Collection discovery hooks must not run during analysis.');
+        }
+    }
+
+    /** @extends Collection<int, Department> */
+    class CustomAttributeHook extends Collection
+    {
+        protected function newResourceCollectionFromAttributes(string $class): ?ResourceCollection
+        {
+            throw new \LogicException('Collection discovery hooks must not run during analysis.');
+        }
+    }
+
     /**
      * @param Collection<int, Department> $departments
      * @param Collection<string, Department> $keyed
@@ -232,6 +250,9 @@ namespace ResourceCollections {
         assertType('Illuminate\Http\Resources\Json\AnonymousResourceCollection<*NEVER*, ResourceCollections\DepartmentResource>', (new Collection([]))->toResourceCollection(DepartmentResource::class));
         assertType('Illuminate\Http\Resources\Json\ResourceCollection', (new CustomAttributeResolver())->toResourceCollection());
         assertType('Illuminate\Http\Resources\Json\ResourceCollection', (new CustomEmptiness())->toResourceCollection());
+        assertType('Illuminate\Http\Resources\Json\ResourceCollection', (new CustomFirst())->toResourceCollection());
+        assertType('Illuminate\Http\Resources\Json\ResourceCollection', (new CustomAttributeHook())->toResourceCollection());
+        assertType('Illuminate\Http\Resources\Json\AnonymousResourceCollection<int, ResourceCollections\DepartmentResource>', (new CustomAttributeHook())->toResourceCollection(DepartmentResource::class));
 
         $selected = $condition ? $departments : $overridden;
         assertType('Illuminate\Http\Resources\Json\ResourceCollection<int, ResourceCollections\DepartmentResource>', $selected->toResourceCollection());
