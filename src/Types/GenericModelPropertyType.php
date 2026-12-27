@@ -113,6 +113,10 @@ final class GenericModelPropertyType extends StringType
                 return AcceptsResult::createYes();
             }
 
+            if (self::isBaseModel($genericType)) {
+                return AcceptsResult::createYes();
+            }
+
             $reasons = [];
 
             if (! $genericType->hasInstanceProperty($givenString)->yes()) {
@@ -140,6 +144,10 @@ final class GenericModelPropertyType extends StringType
         $constantStrings = $type->getConstantStrings();
 
         if (count($constantStrings) === 1) {
+            if (self::isBaseModel($this->getGenericType())) {
+                return IsSuperTypeOfResult::createMaybe();
+            }
+
             if (! $this->getGenericType()->hasInstanceProperty($constantStrings[0]->getValue())->yes()) {
                 return IsSuperTypeOfResult::createNo();
             }
@@ -161,6 +169,16 @@ final class GenericModelPropertyType extends StringType
         }
 
         return IsSuperTypeOfResult::createNo();
+    }
+
+    /**
+     * The base Model class has no columns of its own, so a constant key may be
+     * a column of whichever concrete model the value holds at runtime. The
+     * class name list is only [Model] when every union member is the base Model.
+     */
+    private static function isBaseModel(Type $type): bool
+    {
+        return $type->getObjectClassNames() === [Model::class];
     }
 
     public function traverse(callable $cb): Type

@@ -10,6 +10,7 @@ use CalebDW\PhpstanLaravel\Schema\ModelSchema;
 use CalebDW\PhpstanLaravel\Schema\SchemaDependencyTracker;
 use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use CalebDW\PhpstanLaravel\Types\GenericModelPropertyType;
+use Illuminate\Database\Eloquent\Model;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\Constant\ConstantStringType;
@@ -25,10 +26,53 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use function array_map;
 use function array_reverse;
 use function implode;
+use function is_string;
 use function sprintf;
 
 class GenericModelPropertyTypeTest extends PHPStanTestCase
 {
+    public function testBaseModelAcceptsAnyConstant(): void
+    {
+        $property = self::genericPropertyType(Model::class);
+        $type     = new ConstantStringType('company_id');
+
+        self::assertTrue($property->accepts($type, strictTypes: true)->yes());
+        self::assertSame('Maybe', $property->isSuperTypeOf($type)->result->describe());
+    }
+
+    #[DataProvider('dataBaseModelAcceptance')]
+    public function testBaseModelAcceptance(string $description, bool $accepted, string $superType): void
+    {
+        self::getContainer()->getByType(ModelSchema::class)->ensureInitialized();
+        $property = self::genericPropertyType(Model::class);
+        $type     = self::getContainer()->getByType(TypeStringResolver::class)->resolve($description);
+
+        self::assertSame($accepted, $property->accepts($type, strictTypes: true)->yes());
+        self::assertSame($superType, $property->isSuperTypeOf($type)->result->describe());
+    }
+
+    /** @return iterable<string, array{string, bool, string}> */
+    public static function dataBaseModelAcceptance(): iterable
+    {
+        yield 'unknown constants' => ["'company_id'|'another_column'", true, 'Maybe'];
+        yield 'alias' => ["'company_id as company'", true, 'Maybe'];
+        yield 'known qualified column' => ["'users.name'", true, 'Maybe'];
+        yield 'unknown qualified column' => ["'users.missing_column'", false, 'Maybe'];
+        yield 'unknown table' => ["'missing_table.name'", false, 'Maybe'];
+        yield 'arbitrary string' => ['string', true, 'Maybe'];
+        yield 'integer' => ['int', false, 'No'];
+    }
+
+    public function testConcreteModelUnionsStillRejectUnknownColumns(): void
+    {
+        $models   = TypeCombinator::union(new ObjectType(User::class), new ObjectType(Account::class));
+        $type     = new ConstantStringType('missing_column');
+        $property = self::genericPropertyType($models);
+
+        self::assertFalse($property->accepts($type, strictTypes: true)->yes());
+        self::assertTrue($property->isSuperTypeOf($type)->no());
+    }
+
     #[DataProvider('dataStringAcceptance')]
     public function testStringAcceptance(string $description, bool $accepted, string $superType): void
     {
@@ -134,6 +178,15 @@ class GenericModelPropertyTypeTest extends PHPStanTestCase
     {
         yield [
             static fn () => [
+                static::genericPropertyType(Model::class),
+                new ConstantStringType('*'),
+            ],
+            UnionType::class,
+            "'*'|model property of Illuminate\Database\Eloquent\Model",
+        ];
+
+        yield [
+            static fn () => [
                 static::genericPropertyType(User::class),
                 static::genericPropertyType(Account::class),
             ],
@@ -229,10 +282,10 @@ class GenericModelPropertyTypeTest extends PHPStanTestCase
         ];
     }
 
-    private static function genericPropertyType(string $class): GenericModelPropertyType
+    private static function genericPropertyType(string|Type $class): GenericModelPropertyType
     {
         return new GenericModelPropertyType(
-            new ObjectType($class),
+            is_string($class) ? new ObjectType($class) : $class,
             self::getContainer()->getByType(ModelSchema::class),
             new ModelHelper(self::createReflectionProvider()),
             self::getContainer()->getByType(SchemaDependencyTracker::class),
