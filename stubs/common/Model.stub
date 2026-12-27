@@ -67,6 +67,52 @@ abstract class Model implements \JsonSerializable, \ArrayAccess, \Illuminate\Con
 
     /**
      * @param array<model-property<static>, mixed> $attributes
+     * @param array<int|string, mixed> $options
+     * @return bool
+     * @throws \Throwable
+     */
+    public function updateOrFail(array $attributes = [], array $options = []);
+
+    /**
+     * @param array<model-property<static>, mixed> $attributes
+     * @param array<int|string, mixed> $options
+     * @return bool
+     */
+    public function updateQuietly(array $attributes = [], array $options = []);
+
+    /**
+     * @param array<model-property<static>>|model-property<static>|null $attributes
+     * @return bool
+     */
+    public function isDirty($attributes = null);
+
+    /**
+     * @param array<model-property<static>>|model-property<static>|null $attributes
+     * @return bool
+     */
+    public function isClean($attributes = null);
+
+    /**
+     * @param array<model-property<static>>|model-property<static>|null $attributes
+     * @return bool
+     */
+    public function wasChanged($attributes = null);
+
+    /**
+     * @param model-property<static> $key
+     * @return mixed
+     */
+    public function getAttribute($key);
+
+    /**
+     * @param model-property<static> $key
+     * @param mixed $value
+     * @return mixed
+     */
+    public function setAttribute($key, $value);
+
+    /**
+     * @param array<model-property<static>, mixed> $attributes
      * @return $this
      * @throws \Illuminate\Database\Eloquent\MassAssignmentException
      */

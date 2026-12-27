@@ -320,6 +320,20 @@ class IntegrationTest extends PHPStanTestCase
             true,
         ];
 
+        yield 'model-property-attribute-methods' => [
+            __DIR__ . '/data/model-property-attribute-methods.php',
+            [
+                10 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Model::updateOrFail() expects array<model property of App\User, mixed>, array<string, string> given.'],
+                11 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Model::updateQuietly() expects array<model property of App\User, mixed>, array<string, string> given.'],
+                12 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Model::isDirty() expects array<model property of App\User>|model property of App\User|null, string given.'],
+                13 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Model::isClean() expects array<model property of App\User>|model property of App\User|null, array<int, string> given.'],
+                14 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Model::wasChanged() expects array<model property of App\User>|model property of App\User|null, string given.'],
+                15 => ['Parameter #1 $key of method Illuminate\Database\Eloquent\Model::getAttribute() expects model property of App\User, string given.'],
+                16 => ['Parameter #1 $key of method Illuminate\Database\Eloquent\Model::setAttribute() expects model property of App\User, string given.'],
+            ],
+            true,
+        ];
+
         yield [
             __DIR__ . '/data/model-property-model.php',
             [
