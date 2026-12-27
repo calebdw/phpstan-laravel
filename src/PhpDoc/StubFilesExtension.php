@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\PhpDoc;
 
 use CalebDW\PhpstanLaravel\Support\FileHelper;
+use Composer\InstalledVersions;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\PhpDoc\StubFilesExtension as StubFilesExtensionContract;
 use SplFileInfo;
@@ -12,6 +13,7 @@ use SplFileInfo;
 use function array_filter;
 use function array_values;
 use function basename;
+use function defined;
 use function glob;
 use function realpath;
 use function rtrim;
@@ -42,7 +44,7 @@ final class StubFilesExtension implements StubFilesExtensionContract
             $stubDirectories,
             fn (string $directory): bool => version_compare(
                 basename($directory),
-                $this->laravelVersion ?? LARAVEL_VERSION,
+                $this->laravelVersion ?? (defined('LARAVEL_VERSION') ? LARAVEL_VERSION : InstalledVersions::getVersion('illuminate/support') ?? '0'),
                 '<=',
             ),
         ));

@@ -89,4 +89,19 @@ class StubFilesExtensionTest extends PHPStanTestCase
         $this->assertSame(['Common.stub', 'Current.stub', 'Older.stub', 'Shared.stub'], $names);
         $this->assertContains($this->directory . '/' . $current . '/Shared.stub', $files);
     }
+
+    public function testArrStubsMatchTheSupportedLaravelVersions(): void
+    {
+        $helper    = new FileHelper(self::getContainer()->getByType(PHPStanFileHelper::class));
+        $directory = __DIR__ . '/../../stubs';
+        $laravel12 = (new StubFilesExtension($helper, $directory, '12.67.0'))->getFiles();
+        $laravel13 = (new StubFilesExtension($helper, $directory, '13.38.0'))->getFiles();
+        $common    = realpath($directory . '/common/Arr.stub');
+        $iterable  = realpath($directory . '/13.22.0/Arr.stub');
+
+        self::assertContains($common, $laravel12);
+        self::assertNotContains($iterable, $laravel12);
+        self::assertContains($iterable, $laravel13);
+        self::assertNotContains($common, $laravel13);
+    }
 }

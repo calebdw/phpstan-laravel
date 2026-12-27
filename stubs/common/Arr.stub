@@ -4,6 +4,24 @@ namespace Illuminate\Support;
 
 class Arr
 {
+    /**
+     * @template TKey of array-key
+     * @template TValue
+     * @param array<TKey, TValue> $array
+     * @param callable(TValue, TKey): bool $callback
+     * @return bool
+     */
+    public static function every($array, callable $callback);
+
+    /**
+     * @template TKey of array-key
+     * @template TValue
+     * @param array<TKey, TValue> $array
+     * @param callable(TValue, TKey): bool $callback
+     * @return bool
+     */
+    public static function some($array, callable $callback);
+
    /**
     * Get a value from the array, and remove it.
     *

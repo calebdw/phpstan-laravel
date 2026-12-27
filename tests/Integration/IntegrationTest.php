@@ -23,6 +23,11 @@ class IntegrationTest extends PHPStanTestCase
     {
         self::getContainer();
 
+        yield 'arr-predicate-callback' => [
+            __DIR__ . '/data/arr-predicate-callback.php',
+            [10 => ['Parameter #2 $callback of static method Illuminate\Support\Arr::every() expects callable(int, string): bool, Closure(string, int): bool given.']],
+        ];
+
         yield 'missing-model-interface' => [
             __DIR__ . '/data/missing-model-interface.php',
             [
