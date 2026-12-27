@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Support;
 
 use CalebDW\PhpstanLaravel\Reflection\ModelPropertyReflection;
+use CalebDW\PhpstanLaravel\Schema\Column;
 use CalebDW\PhpstanLaravel\Schema\ModelSchema;
 use CalebDW\PhpstanLaravel\Schema\SchemaDependencyTracker;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -14,6 +15,7 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Constant\ConstantStringType;
+use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
@@ -24,9 +26,11 @@ use PHPStan\Type\TypeCombinator;
 use function array_keys;
 use function array_map;
 use function assert;
-use function count;
 use function in_array;
 use function method_exists;
+use function str_starts_with;
+use function strlen;
+use function substr;
 
 #[AutowiredService]
 final class ModelPropertyHelper
@@ -128,14 +132,7 @@ final class ModelPropertyHelper
         } elseif ($this->hasDate($modelInstance, $propertyName)) {
             $readableType = $writableType = $this->dateHelper->getType();
         } elseif (in_array($column->readableType, ['enum', 'set'], true)) {
-            if ($column->options === null || count($column->options) < 1) {
-                $readableType = $writableType = new StringType();
-            } else {
-                $readableType = $writableType = TypeCombinator::union(...array_map(
-                    static fn ($option) => new ConstantStringType($option),
-                    $column->options,
-                ));
-            }
+            $readableType = $writableType = $this->optionsType($column);
         } else {
             $readableType = $this->stringResolver->resolve($column->readableType);
             $writableType = $this->stringResolver->resolve($column->writeableType);
@@ -151,6 +148,61 @@ final class ModelPropertyHelper
         }
 
         return new ModelPropertyReflection($classReflection, $readableType, $writableType);
+    }
+
+    /**
+     * Resolves what an aggregate reads from a column, before any cast runs.
+     * Null when the column is unknown or its type is.
+     */
+    public function getAggregateType(ClassReflection $classReflection, string $columnName): Type|null
+    {
+        if (! $classReflection->is(Model::class) || $classReflection->isAbstract()) {
+            return null;
+        }
+
+        $this->schemaDependencyTracker->trackModel($classReflection);
+
+        $modelInstance = $this->modelHelper->getModelInstance($classReflection);
+
+        if ($modelInstance === null) {
+            return null;
+        }
+
+        $prefix = $modelInstance->getTable() . '.';
+
+        if (str_starts_with($columnName, $prefix)) {
+            $columnName = substr($columnName, strlen($prefix));
+        }
+
+        if (! $this->modelSchema->hasModelColumn($modelInstance, $columnName)) {
+            return null;
+        }
+
+        $column = $this->modelSchema->getModelColumn($modelInstance, $columnName);
+
+        return match ($column->readableType) {
+            'mixed' => null,
+            'enum' => $this->optionsType($column),
+            // A set can hold several options at once, as in 'a,b'.
+            'set' => new StringType(),
+            // MySQL/SQLite booleans are integer-backed; PostgreSQL has no built-in min/max(boolean).
+            'bool' => new IntegerType(),
+            // The schema normalizes floating-point and decimal types to float; PDO may return floats, integers, or numeric strings.
+            'float' => $this->stringResolver->resolve('float|int|numeric-string'),
+            default => $this->stringResolver->resolve($column->readableType),
+        };
+    }
+
+    private function optionsType(Column $column): Type
+    {
+        if ($column->options === null || $column->options === []) {
+            return new StringType();
+        }
+
+        return TypeCombinator::union(...array_map(
+            static fn ($option) => new ConstantStringType($option),
+            $column->options,
+        ));
     }
 
     /** Determine if the model has a property accessor. */
