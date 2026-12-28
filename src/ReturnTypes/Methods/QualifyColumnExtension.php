@@ -41,12 +41,13 @@ final class QualifyColumnExtension implements DynamicMethodReturnTypeExtension
 
     public function isMethodSupported(MethodReflection $methodReflection): bool
     {
-        return $methodReflection->getName() === 'qualifyColumn';
+        return in_array($methodReflection->getName(), ['qualifyColumn', 'qualifyColumns'], true);
     }
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $columnArg = $methodCall->getArg('column', 0);
+        $name      = $methodReflection->getName();
+        $columnArg = $methodCall->getArg($name === 'qualifyColumns' ? 'columns' : 'column', 0);
 
         if ($columnArg === null || $this->hasTableMutation($methodCall->var)) {
             return null;
@@ -55,18 +56,28 @@ final class QualifyColumnExtension implements DynamicMethodReturnTypeExtension
         $types = [];
 
         foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
-            if (! $receiver->hasMethod('qualifyColumn')->yes()) {
+            if (! $receiver->hasMethod($name)->yes()) {
                 return null;
             }
 
-            $method = $receiver->getMethod('qualifyColumn', $scope);
+            $method = $receiver->getMethod($name, $scope);
             $type   = $this->callHelper->returnType($method, $methodCall, $scope);
 
-            if ($method->getDeclaringClass()->getName() === Model::class || $this->builderHelper->isNativeBuilderMethod($method)) {
+            $native = $method->getDeclaringClass()->getName() === Model::class || $this->builderHelper->isNativeBuilderMethod($method);
+
+            if ($native && $name === 'qualifyColumns') {
+                $qualifier = $receiver->getMethod('qualifyColumn', $scope);
+                $native    = $qualifier->getDeclaringClass()->getName() === Model::class || $this->builderHelper->isNativeBuilderMethod($qualifier);
+            }
+
+            if ($native) {
                 $models = $this->templateType === null
                     ? $receiver
                     : $receiver->getTemplateType($this->class, $this->templateType);
-                $type   = $this->modelHelper->getQualifiedColumnType($models, $scope->getType($columnArg->value)) ?? $type;
+                $column = $scope->getType($columnArg->value);
+                $type   = ($name === 'qualifyColumns'
+                    ? $this->modelHelper->getQualifiedColumnsType($models, $column)
+                    : $this->modelHelper->getQualifiedColumnType($models, $column)) ?? $type;
             }
 
             $types[] = $type;
