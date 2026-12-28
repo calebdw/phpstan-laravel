@@ -12,6 +12,33 @@ namespace Illuminate\Support;
 interface Enumerable extends \Countable, \IteratorAggregate, \JsonSerializable, \Illuminate\Contracts\Support\Arrayable
 {
     /**
+     * @template TGetDefault
+     *
+     * @param  lookup-key<TKey>  $key
+     * @param  TGetDefault|(\Closure(): TGetDefault)  $default
+     * @return TValue|TGetDefault
+     */
+    public function get($key, $default = null);
+
+    /**
+     * @param  lookup-key<TKey>|array<array-key, lookup-key<TKey>>  $key
+     * @return bool
+     */
+    public function has($key);
+
+    /**
+     * @param  \Illuminate\Support\Enumerable<array-key, lookup-key<TKey>>|array<array-key, lookup-key<TKey>>|string|null  $keys
+     * @return static
+     */
+    public function only($keys);
+
+    /**
+     * @param  \Illuminate\Support\Enumerable<array-key, lookup-key<TKey>>|array<array-key, lookup-key<TKey>>  $keys
+     * @return static
+     */
+    public function except($keys);
+
+    /**
      * Search the collection for a given value and return the corresponding key if successful.
      *
      * @param  TValue|callable(TValue, TKey): bool  $value

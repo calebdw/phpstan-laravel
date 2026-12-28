@@ -27,6 +27,39 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     public function offsetGet($offset): mixed;
 
     /**
+     * @template TGetDefault
+     *
+     * @param  lookup-key<TKey>|null  $key
+     * @param  TGetDefault|(\Closure(): TGetDefault)  $default
+     * @return TValue|TGetDefault
+     */
+    public function get($key, $default = null);
+
+    /**
+     * @param  lookup-key<TKey>|array<array-key, lookup-key<TKey>>  $key
+     * @return bool
+     */
+    public function has($key);
+
+    /**
+     * @param  lookup-key<TKey>|array<array-key, lookup-key<TKey>>  $key
+     * @return bool
+     */
+    public function hasAny($key);
+
+    /**
+     * @param  \Illuminate\Support\Enumerable<array-key, lookup-key<TKey>>|array<array-key, lookup-key<TKey>>|string|null  $keys
+     * @return static
+     */
+    public function only($keys);
+
+    /**
+     * @param  \Illuminate\Support\Enumerable<array-key, lookup-key<TKey>>|array<array-key, lookup-key<TKey>>|string  $keys
+     * @return static
+     */
+    public function except($keys);
+
+    /**
      * Get one or a specified number of items randomly from the collection.
      *
      * @param  (callable(static<TKey, TValue>): int)|int|null  $number
@@ -201,6 +234,21 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
      * @use \Illuminate\Support\Traits\EnumeratesValues<TKey, TValue>
      */
     use EnumeratesValues;
+
+    /**
+     * @template TGetDefault
+     *
+     * @param  lookup-key<TKey>|null  $key
+     * @param  TGetDefault|(\Closure(): TGetDefault)  $default
+     * @return TValue|TGetDefault
+     */
+    public function get($key, $default = null);
+
+    /**
+     * @param  \Illuminate\Support\Enumerable<array-key, lookup-key<TKey>>|array<array-key, lookup-key<TKey>>|string|null  $keys
+     * @return static
+     */
+    public function only($keys);
 
     /**
      * @param  (callable(\Illuminate\Support\Collection<TKey, TValue>): int)|int|null  $number

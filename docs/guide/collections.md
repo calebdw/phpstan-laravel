@@ -121,6 +121,24 @@ Arr::only($map, ['a', 'b']);  // array<'a'|'b', int>
 differently for a key that is not there. See
 [reading a subset of attributes](model-properties.md#reading-a-subset-of-attributes).
 
+## Looking up keys
+
+Key types are often narrower than the variable you look up with, such as
+`int<0, max>` for an unsigned ID. `get`, `has`, `hasAny`, `only` and `except`
+accept any key of the same general type, because a key that is not there is
+simply not found:
+
+```php
+/** @var int $id */
+$names = User::pluck('name', 'id');  // Collection<int<0, max>, string>
+
+$names->get($id);    // string|null
+$names->get('foo');  // error: expects int|null, string given
+```
+
+Methods that change the collection, such as `put` and `pull`, still expect the
+exact key type.
+
 ## value
 
 `value` reads a column off the first matching item, the same lookup `pluck`

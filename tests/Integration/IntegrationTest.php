@@ -508,6 +508,23 @@ class IntegrationTest extends PHPStanTestCase
             ],
         ];
 
+        yield 'collection-lookup-keys' => [
+            __DIR__ . '/data/collection-lookup-keys.php',
+            [
+                85 => ['Parameter #1 $key of method Illuminate\Support\Collection<int<0, max>,string>::get() expects int|null, string given.'],
+                86 => ['Parameter #1 $key of method Illuminate\Support\Collection<int<0, max>,string>::has() expects array<int>|int, array<int, string> given.'],
+                87 => ['Parameter #1 $key of method Illuminate\Support\Collection<int<0, max>,string>::hasAny() expects array<int>|int, string given.'],
+                88 => ['Parameter #1 $keys of method Illuminate\Support\Collection<int<0, max>,string>::only() expects array<int>|Illuminate\Support\Enumerable<(int|string), int>|string|null, array{\'a\'} given.'],
+                89 => ['Parameter #1 $keys of method Illuminate\Support\Collection<int<0, max>,string>::except() expects array<int>|Illuminate\Support\Enumerable<(int|string), int>|string, array{\'a\'} given.'],
+                90 => ['Parameter #1 $key of method Illuminate\Support\Collection<string,string>::get() expects string|null, int given.'],
+                91 => ['Parameter #1 $key of method Illuminate\Support\LazyCollection<int<0, max>,string>::get() expects int|null, string given.'],
+                94 => ['Parameter #1 $key of method Illuminate\Support\Collection<int<0, max>,string>::put() expects int<0, max>, int given.'],
+                95 => ['Parameter #1 $key of method Illuminate\Support\Collection<int<0, max>,string>::pull() expects int<0, max>, int given.'],
+                113 => ['Parameter #2 $key of function CollectionLookupKeys\nameOf expects int, string given.'],
+            ],
+            true,
+        ];
+
         yield 'builder-of-type' => [
             __DIR__ . '/data/builder-of-type.php',
             [

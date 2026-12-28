@@ -234,3 +234,22 @@ function factoryFor(string $model)
     return $model::factory();
 }
 ```
+
+## lookup-key
+
+The `lookup-key<TKey>` type widens a key type to its general type: `int<0, max>`
+becomes `int`, and `'x'|'y'` becomes `string`. Use it for a parameter that only
+looks up a key, where a key that does not exist is harmless:
+
+```php
+/**
+ * @template TKey of array-key
+ *
+ * @param Collection<TKey, string> $names
+ * @param lookup-key<TKey> $key
+ */
+function nameOf(Collection $names, int|string $key): string
+{
+    return $names->get($key, 'unknown');
+}
+```
