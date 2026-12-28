@@ -130,10 +130,10 @@ found. A key that can never match is an error:
 
 ```php
 /** @var int $id */
-$names = User::pluck('name', 'id');  // Collection<int<0, max>, string>
+$users = User::all()->keyBy('id');  // EloquentCollection<int<0, max>, User>
 
-$names->get($id);    // string|null
-$names->get('foo');  // error: expects int<0, max>|null, string given
+$users->get($id);    // User|null
+$users->get('foo');  // error: expects int<0, max>|null, string given
 ```
 
 Methods that change the collection, such as `put` and `pull`, still expect the
