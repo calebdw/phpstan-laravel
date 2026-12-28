@@ -198,7 +198,7 @@ final class ModelPropertyHelper
                         return $unknown;
                     }
 
-                    $types[] = $this->resolveKeyType($class, $column->getValue(), $type->toArrayKey(), $scope);
+                    $types[] = $this->resolveKeyType($class, $column->getValue(), $type, $scope);
                 }
             }
         }
@@ -211,8 +211,9 @@ final class ModelPropertyHelper
      * describes the key too, unless it describes what a cast or an accessor
      * returns. Laravel applies neither to a key.
      */
-    private function resolveKeyType(ClassReflection $class, string $columnName, Type $rawType, Scope $scope): Type
+    private function resolveKeyType(ClassReflection $class, string $columnName, Type $columnType, Scope $scope): Type
     {
+        $rawType    = $columnType->toArrayKey();
         $columnName = $this->withoutTablePrefix($class, $columnName);
 
         if (! $this->reflectionHelper->hasPropertyTag($class, $columnName)) {
@@ -224,6 +225,11 @@ final class ModelPropertyHelper
 
         if (! $arrayKey->isSuperTypeOf(TypeCombinator::removeNull($declaredType))->yes()) {
             return $rawType;
+        }
+
+        // The annotation may only allow null for a model that is not saved yet.
+        if (! TypeCombinator::containsNull($columnType)) {
+            $declaredType = TypeCombinator::removeNull($declaredType);
         }
 
         $declaredType = $declaredType->toArrayKey();

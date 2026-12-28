@@ -141,6 +141,18 @@ class ChildOfAnnotatedUser extends AnnotatedUser
 {
 }
 
+/** @property int|null $id */
+class NullableIdUser extends User
+{
+    protected $table = 'users';
+}
+
+/** @property int|null $nullable_foreign_id_constrained */
+class NullableForeignIdAddress extends Address
+{
+    protected $table = 'addresses';
+}
+
 /** @mixin AnnotatedUser */
 class MixinModel extends Model
 {
@@ -191,6 +203,10 @@ function annotatedKeys(Builder $annotated, Builder $models, HasMany $relation, B
     assertType('Illuminate\Support\Collection<int, string>', MixinModel::pluck('name', 'id'));
     assertType('Illuminate\Support\Collection<int, string>', $relation->pluck('name', 'id'));
     assertType('Illuminate\Support\Collection<int, string>', $models->pluck('name', 'id'));
+
+    // Null only becomes an empty string key when the column can hold it.
+    assertType('Illuminate\Support\Collection<int, string>', NullableIdUser::pluck('name', 'id'));
+    assertType("Illuminate\Support\Collection<''|int, int<0, max>>", NullableForeignIdAddress::pluck('id', 'nullable_foreign_id_constrained'));
 
     // An annotation can narrow a column that Laravel returns as it is.
     assertType('Illuminate\Support\Collection<int<1, max>, int>', $casts->pluck('id', 'int'));
