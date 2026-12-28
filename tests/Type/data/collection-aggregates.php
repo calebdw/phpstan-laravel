@@ -18,6 +18,9 @@ use function PHPStan\Testing\assertType;
  * @param  Collection<int, string>  $names
  * @param  Collection<int, float|int>  $numbers
  * @param  Collection<int, array{amount: numeric-string|null, qty: int|null}>  $nullables
+ * @param  Collection<int, int|numeric-string>  $intsOrDecimals
+ * @param  Collection<int, array{visits: int|numeric-string|null, total: float|int|string|null}>  $mixedRows
+ * @param  Collection<int, int|bool>  $intsOrBools
  */
 function test(
     EloquentCollection $users,
@@ -27,6 +30,9 @@ function test(
     Collection $names,
     Collection $numbers,
     Collection $nullables,
+    Collection $intsOrDecimals,
+    Collection $mixedRows,
+    Collection $intsOrBools,
 ): void {
     assertType('int', $ints->sum());
     assertType('float|int', $floats->sum());
@@ -40,6 +46,13 @@ function test(
     assertType('float|int', $names->sum());
     assertType('float|int', $nullables->sum('amount'));
     assertType('int', $nullables->sum('qty'));
+
+    // A union of ints, floats and strings (an int count on one driver, a
+    // decimal string on another) sums to int|float too.
+    assertType('float|int', $intsOrDecimals->sum());
+    assertType('float|int', $mixedRows->sum('visits'));
+    assertType('float|int', $mixedRows->sum('total'));
+    assertType('mixed', $intsOrBools->sum());
     assertType('float|int', $nullables->sum(fn ($r) => $r['amount']));
 
     assertType('int<0, max>|null', $users->min('id'));

@@ -15,6 +15,7 @@ use PHPStan\Type\ArrayType;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
@@ -66,7 +67,9 @@ final class EnumerableAggregateExtension implements DynamicMethodReturnTypeExten
     /**
      * sum() reduces with `+` starting from int 0, so an empty collection is
      * always int, null items count as zero, and numeric strings (decimal
-     * columns) widen to int|float.
+     * columns) widen to int|float. That holds per union member, so a mix such
+     * as int|numeric-string (an aggregate alias that one driver returns as an
+     * int and another as a decimal string) widens the same way.
      */
     private function sumType(Type $type): Type|null
     {
@@ -76,10 +79,10 @@ final class EnumerableAggregateExtension implements DynamicMethodReturnTypeExten
             return new IntegerType();
         }
 
-        $numeric = TypeCombinator::union(new IntegerType(), new FloatType());
+        $summable = TypeCombinator::union(new IntegerType(), new FloatType(), new StringType());
 
-        if ($numeric->isSuperTypeOf($type)->yes() || $type->isString()->yes()) {
-            return $numeric;
+        if ($summable->isSuperTypeOf($type)->yes()) {
+            return TypeCombinator::union(new IntegerType(), new FloatType());
         }
 
         return null;
