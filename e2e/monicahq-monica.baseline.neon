@@ -82,6 +82,12 @@ parameters:
 			message: '#^Called \[toArray\(\)\] on an Enumerable which does not contain any Arrayables\.$#'
 			identifier: laravel.unnecessaryEnumerableToArrayCall
 			count: 1
+			path: ../build/e2e/monicahq-monica/app/Domains/Contact/DavClient/Services/Utils/PrepareJobsContactUpdater.php
+
+		-
+			message: '#^Called \[toArray\(\)\] on an Enumerable which does not contain any Arrayables\.$#'
+			identifier: laravel.unnecessaryEnumerableToArrayCall
+			count: 1
 			path: ../build/e2e/monicahq-monica/app/Domains/Contact/ManageContact/Dav/ExportLabels.php
 
 		-
