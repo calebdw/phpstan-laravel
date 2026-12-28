@@ -430,6 +430,8 @@ class BelongsToMany extends Relation
      * @param array<string, mixed> $joining
      * @param bool $touch
      * @return TRelatedModel
+     *
+     * @throws \Illuminate\Database\UniqueConstraintViolationException
      */
      public function createOrRestore(array $attributes = [], Closure|array $values = [], array $joining = [], $touch = true);
 }
