@@ -40,8 +40,8 @@ including a union containing an unknown key, remain `mixed`. Custom
 
 `getOriginal()` with a constant string key also runs the original value through
 casts and accessors, so it uses the same type. `getRawOriginal()` returns the
-original value as it was stored. After a save or a fetch that is the column
-value, so it uses the column type from the schema, without casts or accessors:
+original value as it is. After a fetch that is the column value, so it uses the
+column type from the schema, without casts or accessors:
 
 ```php
 $user->getOriginal('created_at');    // Illuminate\Support\Carbon|null
@@ -50,15 +50,21 @@ $user->getOriginal('meta');          // array
 $user->getRawOriginal('meta');       // string
 ```
 
-The original values of a new model hold what was assigned. A date, JSON,
-encrypted, hashed, enum or class cast converts an assigned value before it is
-stored, so the column type holds there. A primitive cast such as `int` or
-`boolean`, a `timestamp` cast, a custom date format and a set mutator store the
-value as it was assigned, so `getRawOriginal()` remains `mixed` for those
-columns. This includes an incrementing key, which Laravel casts to `int`.
+A save copies the attributes into the original values, so after a save they
+hold what was assigned. A date, JSON, encrypted, hashed or enum cast converts an
+assigned value before it is stored, so the column type holds there. A class cast
+stores what its `set()` returns, so `getRawOriginal()` uses the declared return
+type of `set()`, and remains `mixed` when `set()` declares no type or can return
+an array. A primitive cast such as `int` or `boolean`, a `timestamp` cast, a
+custom date format and a set mutator store the value as it was assigned, so
+`getRawOriginal()` remains `mixed` for those columns. This includes an
+incrementing key, which Laravel casts to `int`.
 
 A default argument is added to the type: the original values miss a column
 that was not selected, and a new model holds only its default attributes.
+`getRawOriginal()` returns the default as it is. `getOriginal()` runs the
+default through the cast or accessor of the key, so for such a key only a
+nullable default adds `null`.
 Relationships, unknown keys and, for `getRawOriginal()`, columns that are not in
 the schema remain `mixed`. Without a key, both methods remain
 `array<string, mixed>`.

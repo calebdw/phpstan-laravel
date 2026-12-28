@@ -24,9 +24,16 @@ function original(User $user, string $unknown, User|null $nullable): void
     assertType('string', $user->getOriginal('propertyDefinedOnlyInAnnotation'));
     assertType('string', $user->getOriginal(key: 'email'));
     assertType('string|null', $nullable?->getOriginal('email'));
-    assertType('string|null', $user->getOriginal('email', null));
-    assertType('string|false', $user->getOriginal('email', false));
-    assertType('1|string', $user->getOriginal('email', static fn (): int => 1));
+    assertType('string|null', $user->getOriginal('name', null));
+    assertType('string|false', $user->getOriginal('name', false));
+    assertType('1|string', $user->getOriginal('name', static fn (): int => 1));
+    // A cast or an accessor also runs on the default.
+    assertType('bool', $user->getOriginal('blocked', false));
+    assertType('bool|null', $user->getOriginal('blocked', null));
+    assertType('string', $user->getOriginal('email', false));
+    assertType('Illuminate\Support\Carbon|null', $user->getOriginal('created_at', false));
+    // A native property of the model is not an attribute.
+    assertType('mixed', $user->getOriginal('exists'));
     assertType('array<string, mixed>', $user->getOriginal());
     assertType('array<string, mixed>', $user->getOriginal(null));
     assertType('mixed', $user->getOriginal(''));
@@ -119,4 +126,25 @@ function overrides(OriginalOverride $custom, User|OriginalOverride $models): voi
     assertType('bool', $custom->getRawOriginal('email'));
     assertType('int|string', $models->getOriginal('email'));
     assertType('bool|string', $models->getRawOriginal('name'));
+}
+
+final class OriginalMutators extends Model
+{
+    protected $table = 'users';
+
+    protected $casts = ['email_verified_at' => 'datetime:Y-m-d'];
+
+    public function setNameAttribute(string $value): void
+    {
+        $this->attributes['name'] = strtolower($value);
+    }
+}
+
+function storedAsAssigned(OriginalMutators $model, User $user): void
+{
+    assertType('mixed', $model->getRawOriginal('name'));
+    assertType('mixed', $model->getRawOriginal('email_verified_at'));
+    assertType('string', $model->getRawOriginal('email'));
+    // A class cast whose set() declares no type.
+    assertType('mixed', $user->getRawOriginal('favorites'));
 }

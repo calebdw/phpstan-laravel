@@ -9,6 +9,9 @@ use CalebDW\PhpstanLaravel\Support\ModelCastHelper;
 use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use CalebDW\PhpstanLaravel\Support\ModelPropertyHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
+use Illuminate\Contracts\Database\Eloquent\Castable;
+use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Contracts\Database\Eloquent\CastsInboundAttributes;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -19,8 +22,10 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\NeverType;
+use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -42,19 +47,8 @@ use function strtolower;
 #[AutowiredService]
 final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
 {
-    /** Casts that setAttribute() does not convert. */
-    private const array STORED_AS_ASSIGNED = [
-        'int',
-        'integer',
-        'real',
-        'float',
-        'double',
-        'decimal',
-        'string',
-        'bool',
-        'boolean',
-        'timestamp',
-    ];
+    /** Casts that setAttribute() encodes to a string. */
+    private const array ENCODED = ['array', 'json', 'object', 'collection', 'hashed'];
 
     private ObjectType $relationType;
 
@@ -66,6 +60,7 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
         private DynamicRelationHelper $dynamicRelationHelper,
         private ModelCastHelper $modelCastHelper,
         private ModelHelper $modelHelper,
+        private ReflectionProvider $reflectionProvider,
     ) {
         $this->relationType  = new ObjectType(Relation::class);
         $this->attributeType = new ObjectType(Attribute::class);
@@ -95,9 +90,10 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
             return null;
         }
 
-        $name  = $methodReflection->getName();
-        $types = [];
-        $keys  = $this->typeHelper->constantStrings($key);
+        $name              = $methodReflection->getName();
+        $types             = [];
+        $transformsDefault = false;
+        $keys              = $this->typeHelper->constantStrings($key);
 
         foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
             if (! $receiver->hasMethod($name)->yes()) {
@@ -138,6 +134,14 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
                 }
 
                 $types[] = $type;
+
+                if ($name !== 'getOriginal') {
+                    continue;
+                }
+
+                foreach ($classes as $class) {
+                    $transformsDefault = $transformsDefault || $this->transformsValue($class, $column);
+                }
             }
         }
 
@@ -145,11 +149,20 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
             return null;
         }
 
-        // The default is returned when the original values do not hold the key.
+        // The default is used when the original values do not hold the key.
+        // getRawOriginal() returns it as it is. getOriginal() runs it through
+        // the accessor or cast of the key, which gives the property type, or
+        // null for a null default.
         $default = $methodCall->getArg('default', 1);
 
         if ($default !== null) {
-            $types[] = $this->typeHelper->valueOf($scope->getType($default->value), $scope);
+            $defaultType = $this->typeHelper->valueOf($scope->getType($default->value), $scope);
+
+            if (! $transformsDefault) {
+                $types[] = $defaultType;
+            } elseif (! $defaultType->isNull()->no()) {
+                $types[] = new NullType();
+            }
         }
 
         return TypeCombinator::union(...$types);
@@ -169,6 +182,13 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
             return null;
         }
 
+        // A native property such as $exists is not an attribute.
+        foreach ($classes as $class) {
+            if ($class->hasNativeProperty($column)) {
+                return null;
+            }
+        }
+
         $property = $receiver->getInstanceProperty($column, $scope);
 
         return $property->isPublic() ? $property->getReadableType() : null;
@@ -180,11 +200,7 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
         $types = [];
 
         foreach ($classes as $class) {
-            if (! $this->storesConvertedValue($class, $column)) {
-                return null;
-            }
-
-            $type = $this->modelPropertyHelper->getRawColumnType($class, $column);
+            $type = $this->storedType($class, $column);
 
             if ($type === null) {
                 return null;
@@ -197,36 +213,105 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
     }
 
     /**
-     * The original values are a copy of the attributes, and setAttribute()
-     * converts a value only for some casts. A primitive cast, a timestamp, a
-     * custom date format and a set mutator store whatever was assigned, so the
-     * column type would be a guess there. An uncast column keeps the column
-     * type, as its property does.
+     * A fetch fills the original values from the database, but a save copies
+     * the attributes into them, so they also hold what was assigned. Only some
+     * casts convert an assigned value in setAttribute(). A primitive cast, a
+     * timestamp, a custom date format, a set mutator and a class cast whose
+     * set() declares no type keep the assigned value, so the column type would
+     * be a guess there. A column without a cast keeps the column type, as its
+     * property does.
      */
-    private function storesConvertedValue(ClassReflection $class, string $column): bool
+    private function storedType(ClassReflection $class, string $column): Type|null
     {
         if ($this->hasSetMutator($class, $column)) {
-            return false;
+            return null;
         }
 
-        $cast = $this->modelCastHelper->getCastForProperty($class, $column);
+        $columnType = $this->modelPropertyHelper->getRawColumnType($class, $column);
+        $cast       = $this->modelCastHelper->getCastForProperty($class, $column);
 
         if ($cast === null || str_starts_with($cast, 'encrypted')) {
-            return true;
+            return $columnType;
         }
 
         // A date column converts whatever its cast says, as setAttribute() checks the dates first.
         if (in_array($column, $this->modelHelper->getModelInstance($class)?->getDates() ?? [], true)) {
+            return $columnType;
+        }
+
+        [$castName] = explode(':', $cast, 2);
+        $type       = strtolower($castName);
+
+        if (in_array($type, ['date', 'datetime', 'immutable_date', 'immutable_datetime'], true)) {
+            return str_contains($cast, ':') ? null : $columnType;
+        }
+
+        if (in_array($type, self::ENCODED, true)) {
+            return $columnType;
+        }
+
+        if (! $this->reflectionProvider->hasClass($castName)) {
+            return null;
+        }
+
+        $castClass = $this->reflectionProvider->getClass($castName);
+
+        // An enum stores its value, and the framework's own class casts store JSON or a string.
+        if ($castClass->isEnum() || str_starts_with($castClass->getName(), 'Illuminate\\Database\\Eloquent\\Casts\\')) {
+            return $columnType;
+        }
+
+        $casters = [$castClass];
+
+        if ($castClass->is(Castable::class)) {
+            $casters = $castClass->getNativeMethod('castUsing')->getVariants()[0]->getReturnType()->getObjectClassReflections();
+        }
+
+        $types = [];
+
+        foreach ($casters as $caster) {
+            if ((! $caster->is(CastsAttributes::class) && ! $caster->is(CastsInboundAttributes::class)) || ! $caster->hasNativeMethod('set')) {
+                return null;
+            }
+
+            $setType = $caster->getNativeMethod('set')->getVariants()[0]->getReturnType();
+
+            // An array return sets several attributes, and an untyped set() can return the value as it was assigned.
+            if (! $setType->isArray()->no()) {
+                return null;
+            }
+
+            $types[] = $setType;
+        }
+
+        return $types === [] ? null : TypeCombinator::union(...$types);
+    }
+
+    /** Whether getOriginal() runs a value of the key through an accessor or a cast. */
+    private function transformsValue(ClassReflection $class, string $column): bool
+    {
+        if ($class->hasNativeMethod('get' . Str::studly($column) . 'Attribute')) {
             return true;
         }
 
-        $type = strtolower(explode(':', $cast, 2)[0]);
+        $camelCase = Str::camel($column);
 
-        if (in_array($type, ['date', 'datetime', 'immutable_date', 'immutable_datetime'], true)) {
-            return ! str_contains($cast, ':');
+        if ($class->hasNativeMethod($camelCase)) {
+            $returnType = $class->getNativeMethod($camelCase)->getVariants()[0]->getReturnType();
+
+            if (
+                $this->attributeType->isSuperTypeOf($returnType)->yes()
+                && ! $returnType->getTemplateType(Attribute::class, 'TGet') instanceof NeverType
+            ) {
+                return true;
+            }
         }
 
-        return ! in_array($type, self::STORED_AS_ASSIGNED, true);
+        if ($this->modelCastHelper->getCastForProperty($class, $column) !== null) {
+            return true;
+        }
+
+        return in_array($column, $this->modelHelper->getModelInstance($class)?->getDates() ?? [], true);
     }
 
     private function hasSetMutator(ClassReflection $class, string $column): bool
