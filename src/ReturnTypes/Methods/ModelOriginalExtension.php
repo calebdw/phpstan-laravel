@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
 use CalebDW\PhpstanLaravel\Support\DynamicRelationHelper;
+use CalebDW\PhpstanLaravel\Support\ModelCastHelper;
+use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use CalebDW\PhpstanLaravel\Support\ModelPropertyHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Str;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
@@ -16,13 +20,17 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
 
+use function explode;
 use function in_array;
 use function str_contains;
+use function str_starts_with;
+use function strtolower;
 
 /**
  * Resolves getOriginal() and getRawOriginal() with a constant key.
@@ -34,14 +42,33 @@ use function str_contains;
 #[AutowiredService]
 final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
 {
+    /** Casts that setAttribute() does not convert. */
+    private const array STORED_AS_ASSIGNED = [
+        'int',
+        'integer',
+        'real',
+        'float',
+        'double',
+        'decimal',
+        'string',
+        'bool',
+        'boolean',
+        'timestamp',
+    ];
+
     private ObjectType $relationType;
+
+    private ObjectType $attributeType;
 
     public function __construct(
         private TypeHelper $typeHelper,
         private ModelPropertyHelper $modelPropertyHelper,
         private DynamicRelationHelper $dynamicRelationHelper,
+        private ModelCastHelper $modelCastHelper,
+        private ModelHelper $modelHelper,
     ) {
-        $this->relationType = new ObjectType(Relation::class);
+        $this->relationType  = new ObjectType(Relation::class);
+        $this->attributeType = new ObjectType(Attribute::class);
     }
 
     public function getClass(): string
@@ -153,6 +180,10 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
         $types = [];
 
         foreach ($classes as $class) {
+            if (! $this->storesConvertedValue($class, $column)) {
+                return null;
+            }
+
             $type = $this->modelPropertyHelper->getRawColumnType($class, $column);
 
             if ($type === null) {
@@ -163,6 +194,62 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
         }
 
         return TypeCombinator::union(...$types);
+    }
+
+    /**
+     * The original values are a copy of the attributes, and setAttribute()
+     * converts a value only for some casts. A primitive cast, a timestamp, a
+     * custom date format and a set mutator store whatever was assigned, so the
+     * column type would be a guess there. An uncast column keeps the column
+     * type, as its property does.
+     */
+    private function storesConvertedValue(ClassReflection $class, string $column): bool
+    {
+        if ($this->hasSetMutator($class, $column)) {
+            return false;
+        }
+
+        $cast = $this->modelCastHelper->getCastForProperty($class, $column);
+
+        if ($cast === null || str_starts_with($cast, 'encrypted')) {
+            return true;
+        }
+
+        // A date column converts whatever its cast says, as setAttribute() checks the dates first.
+        if (in_array($column, $this->modelHelper->getModelInstance($class)?->getDates() ?? [], true)) {
+            return true;
+        }
+
+        $type = strtolower(explode(':', $cast, 2)[0]);
+
+        if (in_array($type, ['date', 'datetime', 'immutable_date', 'immutable_datetime'], true)) {
+            return ! str_contains($cast, ':');
+        }
+
+        return ! in_array($type, self::STORED_AS_ASSIGNED, true);
+    }
+
+    private function hasSetMutator(ClassReflection $class, string $column): bool
+    {
+        if ($class->hasNativeMethod('set' . Str::studly($column) . 'Attribute')) {
+            return true;
+        }
+
+        $camelCase = Str::camel($column);
+
+        if (! $class->hasNativeMethod($camelCase)) {
+            return false;
+        }
+
+        $returnType = $class->getNativeMethod($camelCase)->getVariants()[0]->getReturnType();
+
+        if (! $this->attributeType->isSuperTypeOf($returnType)->yes()) {
+            return false;
+        }
+
+        $setType = $returnType->getTemplateType(Attribute::class, 'TSet');
+
+        return ! $setType instanceof NeverType;
     }
 
     private function isRelation(ClassReflection $class, string $name): bool

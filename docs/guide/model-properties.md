@@ -40,15 +40,22 @@ including a union containing an unknown key, remain `mixed`. Custom
 
 `getOriginal()` with a constant string key also runs the original value through
 casts and accessors, so it uses the same type. `getRawOriginal()` returns the
-original value as it was stored, so it uses the column type from the schema,
-without casts or accessors:
+original value as it was stored. After a save or a fetch that is the column
+value, so it uses the column type from the schema, without casts or accessors:
 
 ```php
 $user->getOriginal('created_at');    // Illuminate\Support\Carbon|null
 $user->getRawOriginal('created_at'); // string|null
-$user->getOriginal('blocked');       // bool
-$user->getRawOriginal('blocked');    // bool|int
+$user->getOriginal('meta');          // array
+$user->getRawOriginal('meta');       // string
 ```
+
+The original values of a new model hold what was assigned. A date, JSON,
+encrypted, hashed, enum or class cast converts an assigned value before it is
+stored, so the column type holds there. A primitive cast such as `int` or
+`boolean`, a `timestamp` cast, a custom date format and a set mutator store the
+value as it was assigned, so `getRawOriginal()` remains `mixed` for those
+columns. This includes an incrementing key, which Laravel casts to `int`.
 
 A default argument is added to the type: the original values miss a column
 that was not selected, and a new model holds only its default attributes.
