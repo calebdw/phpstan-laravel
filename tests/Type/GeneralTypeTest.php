@@ -98,6 +98,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/eloquent-collection-map.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-aggregates.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/eloquent-builder-pluck.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/eloquent-qualify-column.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/eloquent-builder.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/eloquent-value.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/dynamic-relations.php');

@@ -76,6 +76,19 @@ The column is read from the *related* model, so `$post->user()->pluck('name')`
 resolves `name` on `User` rather than on `Post`. Builder methods in the middle
 of the chain do not break it, since they return the relation.
 
+A column qualified with the model's own table reads as the plain column, and
+`qualifyColumn()` resolves to that constant, so the two combine. A relation that
+joins a pivot table needs the qualified name:
+
+```php
+User::query()->qualifyColumn('name');                       // 'users.name'
+$user->accounts()->pluck($user->accounts()->qualifyColumn('id')); // Collection<int, int<0, max>>
+User::query()->pluck('accounts.name');                      // Collection<int, mixed>
+```
+
+A column of another table comes from a join the model cannot see, so it stays
+`mixed`.
+
 Keys come from the raw database column, not model casts or accessors. After
 PHP's array-key conversion, their types are generalized to `int`, `string`, or
 `int|string` so the result works with ordinary invariant collection signatures.
