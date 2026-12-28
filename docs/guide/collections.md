@@ -76,10 +76,6 @@ The column is read from the *related* model, so `$post->user()->pluck('name')`
 resolves `name` on `User` rather than on `Post`. Builder methods in the middle
 of the chain do not break it, since they return the relation.
 
-Laravel casts the plucked values but not the keys, so a key has the type of the
-column in the schema. An explicit `@property` annotation replaces that type,
-unless it describes the result of a cast or an accessor.
-
 ## only
 
 `Arr::only` narrows an array shape to the keys you ask for. A key the array does
