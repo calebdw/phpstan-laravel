@@ -27,6 +27,8 @@ class CreateAddressesTable extends Migration
             $table->foreignId('foreign_id_constrained')->constrained('users');
             $table->foreignId('nullable_foreign_id_constrained')->nullable()->constrained('users');
             $table->enum('numeric_enum', ['1', '2']);
+            $table->enum('mixed_enum', ['1', 'pending', '001']);
+            $table->enum('nullable_numeric_enum', ['1', '2'])->nullable();
         });
     }
 }

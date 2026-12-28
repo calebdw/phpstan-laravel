@@ -17,7 +17,7 @@ use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\Constant\ConstantStringType;
-use PHPStan\Type\IntegerRangeType;
+use PHPStan\Type\GeneralizePrecision;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
@@ -198,11 +198,8 @@ final class ModelPropertyHelper
                         return $unknown;
                     }
 
-                    // Application code declares integer keys as int, and TKey is invariant.
-                    $types[] = TypeTraverser::map(
-                        $type->toArrayKey(),
-                        static fn ($t, $traverse) => $t instanceof IntegerRangeType ? new IntegerType() : $traverse($t),
-                    );
+                    // Application code declares invariant collection keys as int or string.
+                    $types[] = $type->toArrayKey()->generalize(GeneralizePrecision::lessSpecific());
                 }
             }
         }

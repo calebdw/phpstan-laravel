@@ -517,6 +517,10 @@ class IntegrationTest extends PHPStanTestCase
             ],
         ];
 
+        yield 'builder-pluck-generalized-keys' => [
+            __DIR__ . '/../Type/data/builder-pluck-generalized-keys.php',
+        ];
+
         yield [
             __DIR__ . '/data/model-property-mutator-and-casting.php',
             [

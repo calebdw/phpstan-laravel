@@ -76,6 +76,18 @@ The column is read from the *related* model, so `$post->user()->pluck('name')`
 resolves `name` on `User` rather than on `Post`. Builder methods in the middle
 of the chain do not break it, since they return the relation.
 
+Keys come from the raw database column, not model casts or accessors. After
+PHP's array-key conversion, their types are generalized to `int`, `string`, or
+`int|string` so the result works with ordinary invariant collection signatures.
+This also applies to ENUM keys: textual options become `string`, numeric options
+that PHP converts to integer keys become `int`, and mixed options produce
+`int|string`. A nullable integer column can produce an empty-string key, so its
+generalized key type is `int|string`.
+
+Only builder/relation `pluck()` keys are generalized. Plucked values keep their
+inferred types, and operations on loaded collections or arrays retain their
+existing key precision.
+
 ## only
 
 `Arr::only` narrows an array shape to the keys you ask for. A key the array does
