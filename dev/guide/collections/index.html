@@ -1934,6 +1934,16 @@ it to the builder underneath:</p>
 <p>The column is read from the <em>related</em> model, so <code>$post-&gt;user()-&gt;pluck('name')</code>
 resolves <code>name</code> on <code>User</code> rather than on <code>Post</code>. Builder methods in the middle
 of the chain do not break it, since they return the relation.</p>
+<p>Keys come from the raw database column, not model casts or accessors. After
+PHP's array-key conversion, their types are generalized to <code>int</code>, <code>string</code>, or
+<code>int|string</code> so the result works with ordinary invariant collection signatures.
+This also applies to ENUM keys: textual options become <code>string</code>, numeric options
+that PHP converts to integer keys become <code>int</code>, and mixed options produce
+<code>int|string</code>. A nullable integer column can produce an empty-string key, so its
+generalized key type is <code>int|string</code>.</p>
+<p>Only builder/relation <code>pluck()</code> keys are generalized. Plucked values keep their
+inferred types, and operations on loaded collections or arrays retain their
+existing key precision.</p>
 <h2 id="only">only<a class="headerlink" href="#only" title="Permanent link">&para;</a></h2>
 <p><code>Arr::only</code> narrows an array shape to the keys you ask for. A key the array does
 not have is dropped, since the call is a key intersection:</p>
