@@ -32,6 +32,11 @@ function original(User $user, string $unknown, User|null $nullable): void
     assertType('bool|null', $user->getOriginal('blocked', null));
     assertType('string', $user->getOriginal('email', false));
     assertType('Illuminate\Support\Carbon|null', $user->getOriginal('created_at', false));
+    assertType('mixed', $user->getOriginal('meta', '123'));
+    assertType('mixed', $user->getOriginal('meta', 'null'));
+    assertType('int', $user->getOriginal('computed', null));
+    assertType('int<-1, max>', $user->getOriginal('id', -1));
+    assertType('array|null', $user->getOriginal('meta', null));
     // A native property of the model is not an attribute.
     assertType('mixed', $user->getOriginal('exists'));
     assertType('array<string, mixed>', $user->getOriginal());
@@ -62,7 +67,7 @@ function rawOriginal(User $user, string $unknown, User|null $nullable): void
     assertType('mixed', $user->getRawOriginal('timestamp'));
     assertType('string|null', $user->getRawOriginal('email_verified_at'));
     assertType('string', $user->getRawOriginal('allowed_ips'));
-    assertType('string', $user->getRawOriginal('options'));
+    assertType('string|null', $user->getRawOriginal('options'));
     assertType('string', $user->getRawOriginal('secret'));
     assertType('string', $user->getRawOriginal('date'));
     assertType('string|null', $user->getRawOriginal('updated_at'));
@@ -179,4 +184,16 @@ function classCastsAndUnions(OriginalClassCasts $model, User|OriginalMutators $m
     assertType('mixed', $model->getRawOriginal('unknown_column'));
     assertType("'dflt'|bool", $models->getOriginal('blocked', 'dflt'));
     assertType('bool|null', $models->getOriginal('blocked', null));
+}
+
+final class OriginalStringable extends Model
+{
+    protected $table = 'users';
+
+    protected $casts = ['id' => \Illuminate\Database\Eloquent\Casts\AsStringable::class];
+}
+
+function frameworkClassCast(OriginalStringable $model): void
+{
+    assertType('int<0, max>|string|null', $model->getRawOriginal('id'));
 }

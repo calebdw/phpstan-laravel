@@ -55,7 +55,9 @@ hold what was assigned. A date, JSON, encrypted, hashed or enum cast converts an
 assigned value before it is stored, so the column type holds there. A class cast
 stores what its `set()` returns, so `getRawOriginal()` adds the declared return
 type of `set()` to the column type, and remains `mixed` when `set()` declares no
-type or can return an array. A primitive cast such as `int` or `boolean`, a
+type or can return an array. The supported framework `As*` casts add
+`string|null`, since their setters encode values rather than necessarily
+preserving the database column type. A primitive cast such as `int` or `boolean`, a
 `timestamp` cast, a custom date format and a set mutator store the value as it
 was assigned, so `getRawOriginal()` remains `mixed` for those columns. This includes an
 incrementing key, which Laravel casts to `int`.
@@ -63,8 +65,11 @@ incrementing key, which Laravel casts to `int`.
 A default argument is added to the type: the original values miss a column
 that was not selected, and a new model holds only its default attributes.
 `getRawOriginal()` returns the default as it is. `getOriginal()` runs the
-default through the cast or accessor of the key, so for such a key only a
-nullable default adds `null`.
+default through the cast or accessor of the key. Scalar casts contribute their
+converted default type, while accessors keep their declared readable type.
+More complex casts remain `mixed` when the transformed default cannot be
+inferred safely: for example, an `array` cast decodes the default `'123'`
+to the integer `123`, not an array.
 Relationships, unknown keys and, for `getRawOriginal()`, columns that are not in
 the schema remain `mixed`. Without a key, both methods remain
 `array<string, mixed>`.
