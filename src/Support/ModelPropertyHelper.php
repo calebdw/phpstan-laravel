@@ -35,6 +35,7 @@ use function in_array;
 use function method_exists;
 use function str_starts_with;
 use function strlen;
+use function strrpos;
 use function substr;
 
 #[AutowiredService]
@@ -216,9 +217,9 @@ final class ModelPropertyHelper
         $types = [];
 
         foreach ($columns->getConstantStrings() as $column) {
-            $name = $column->getValue();
+            $name = $this->unqualifyColumn($models, $column->getValue());
 
-            if (! $models->hasInstanceProperty($name)->yes()) {
+            if ($name === null || ! $models->hasInstanceProperty($name)->yes()) {
                 return null;
             }
 
@@ -226,6 +227,35 @@ final class ModelPropertyHelper
         }
 
         return $types === [] ? null : TypeCombinator::union(...$types);
+    }
+
+    /**
+     * A column qualified with the table of every model reads as the plain column.
+     * Another prefix names a joined table, so the model cannot type it.
+     */
+    private function unqualifyColumn(Type $models, string $column): string|null
+    {
+        $dot = strrpos($column, '.');
+
+        if ($dot === false) {
+            return $column;
+        }
+
+        $classes = $models->getObjectClassReflections();
+
+        if ($classes === []) {
+            return null;
+        }
+
+        foreach ($classes as $class) {
+            $table = $this->modelHelper->getModelInstance($class)?->getTable();
+
+            if ($table === null || substr($column, 0, $dot) !== $table) {
+                return null;
+            }
+        }
+
+        return substr($column, $dot + 1);
     }
 
     public function getRawColumnType(ClassReflection $classReflection, string $columnName): Type|null

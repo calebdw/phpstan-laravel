@@ -10,6 +10,7 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\BenevolentUnionType;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
@@ -62,6 +63,36 @@ final class ModelHelper
         );
 
         return $this->instances[$className] = $modelInstance instanceof Model ? $modelInstance : null;
+    }
+
+    /**
+     * The constant result of qualifyColumn() on each model, or null when a model
+     * or a column is not known.
+     */
+    public function getQualifiedColumnType(Type $models, Type $columns): Type|null
+    {
+        $classes = $models->getObjectClassReflections();
+        $strings = $columns->getConstantStrings();
+
+        if ($classes === [] || $strings === [] || ! $columns->isConstantScalarValue()->yes()) {
+            return null;
+        }
+
+        $types = [];
+
+        foreach ($classes as $class) {
+            $model = $this->getModelInstance($class);
+
+            if ($model === null) {
+                return null;
+            }
+
+            foreach ($strings as $column) {
+                $types[] = new ConstantStringType($model->qualifyColumn($column->getValue()));
+            }
+        }
+
+        return TypeCombinator::union(...$types);
     }
 
     public function getModelKeyType(Type $modelType): Type
