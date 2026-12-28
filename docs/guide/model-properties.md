@@ -38,6 +38,24 @@ Unions of known keys and model types combine their results. Unknown keys,
 including a union containing an unknown key, remain `mixed`. Custom
 `getAttribute()` overrides keep their declared return types.
 
+`getOriginal()` with a constant string key also runs the original value through
+casts and accessors, so it uses the same type. `getRawOriginal()` returns the
+original value as it was stored, so it uses the column type from the schema,
+without casts or accessors:
+
+```php
+$user->getOriginal('created_at');    // Illuminate\Support\Carbon|null
+$user->getRawOriginal('created_at'); // string|null
+$user->getOriginal('blocked');       // bool
+$user->getRawOriginal('blocked');    // bool|int
+```
+
+A default argument is added to the type: the original values miss a column
+that was not selected, and a new model holds only its default attributes.
+Relationships, unknown keys and, for `getRawOriginal()`, columns that are not in
+the schema remain `mixed`. Without a key, both methods remain
+`array<string, mixed>`.
+
 `getAttributes()` remains `array<string, mixed>`: it returns the current raw
 storage, not the values produced by getters. Primitive casts do not necessarily
 convert assigned values before storage, so even a known integer column can
