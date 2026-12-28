@@ -1481,6 +1481,16 @@ returned array: <code>$data['query']</code>.</p>
 the calling scope can read them. Otherwise PHP calls <code>__get()</code> and reads the
 input, so validation narrows that access. Static properties do not prevent
 these instance accesses from reading the input.</p>
+<p><code>validate($rules)</code> on a <a href="https://laravel.com/docs/mcp">Laravel MCP</a> <code>Laravel\Mcp\Request</code> returns the
+same shape. That request has no magic properties, so only the returned array
+is typed.</p>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">handle</span><span class="p">(</span><span class="nx">Request</span> <span class="nv">$request</span><span class="p">)</span><span class="o">:</span> <span class="nx">Response</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="nv">$data</span> <span class="o">=</span> <span class="nv">$request</span><span class="o">-&gt;</span><span class="na">validate</span><span class="p">([</span><span class="s1">'title'</span> <span class="o">=&gt;</span> <span class="s1">'required|string'</span><span class="p">]);</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="c1">// array{title: string}</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<!-- links -->
 
 
 
