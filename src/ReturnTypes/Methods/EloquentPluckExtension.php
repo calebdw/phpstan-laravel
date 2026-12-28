@@ -74,7 +74,7 @@ final class EloquentPluckExtension implements DynamicMethodReturnTypeExtension
                 $value     = $this->modelPropertyHelper->getReadableColumnType($from, $scope->getType($valueArg->value), $scope);
                 $key       = $keyArg === null
                     ? new IntegerType()
-                    : $this->modelPropertyHelper->getColumnKeyType($from, $scope->getType($keyArg->value));
+                    : $this->modelPropertyHelper->getColumnKeyType($from, $scope->getType($keyArg->value), $scope);
                 $type      = new GenericObjectType(Collection::class, [$key, $value ?? new MixedType()]);
                 $supported = true;
             }

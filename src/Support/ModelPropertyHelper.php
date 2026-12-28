@@ -26,6 +26,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\TypeUtils;
+use PHPStan\Type\UnionType;
 
 use function array_keys;
 use function array_map;
@@ -168,7 +169,7 @@ final class ModelPropertyHelper
         );
     }
 
-    public function getColumnKeyType(Type $models, Type $columns): Type
+    public function getColumnKeyType(Type $models, Type $columns, Scope $scope): Type
     {
         if ($columns->isNull()->yes()) {
             return new IntegerType();
@@ -197,12 +198,53 @@ final class ModelPropertyHelper
                         return $unknown;
                     }
 
-                    $types[] = $type->toArrayKey();
+                    $types[] = $this->resolveKeyType($class, $column->getValue(), $type->toArrayKey(), $scope);
                 }
             }
         }
 
         return $types === [] ? $unknown : TypeCombinator::union(...$types);
+    }
+
+    /**
+     * A `@property` annotation replaces the inferred type of a column, so it
+     * describes the key too, unless it describes what a cast or an accessor
+     * returns. Laravel applies neither to a key.
+     */
+    private function resolveKeyType(ClassReflection $class, string $columnName, Type $rawType, Scope $scope): Type
+    {
+        $columnName = $this->withoutTablePrefix($class, $columnName);
+
+        if (! $this->reflectionHelper->hasPropertyTag($class, $columnName)) {
+            return $rawType;
+        }
+
+        $declaredType = $class->getInstanceProperty($columnName, $scope)->getReadableType();
+        $arrayKey     = new UnionType([new IntegerType(), new StringType()]);
+
+        if (! $arrayKey->isSuperTypeOf(TypeCombinator::removeNull($declaredType))->yes()) {
+            return $rawType;
+        }
+
+        $declaredType = $declaredType->toArrayKey();
+        $accepts      = $declaredType->isSuperTypeOf($rawType);
+
+        // A type that covers every raw value holds whatever a cast does.
+        if ($accepts->yes()) {
+            return $declaredType;
+        }
+
+        $isRaw = $this->modelCastHelper->getCastForProperty($class, $columnName) === null
+            && ! $this->hasAccessor($class, $columnName);
+
+        return $isRaw && $accepts->maybe() ? $declaredType : $rawType;
+    }
+
+    private function withoutTablePrefix(ClassReflection $class, string $columnName): string
+    {
+        $prefix = $this->modelHelper->getModelInstance($class)?->getTable() . '.';
+
+        return str_starts_with($columnName, $prefix) ? substr($columnName, strlen($prefix)) : $columnName;
     }
 
     public function getReadableColumnType(Type $models, Type $columns, Scope $scope): Type|null
@@ -240,11 +282,7 @@ final class ModelPropertyHelper
             return null;
         }
 
-        $prefix = $modelInstance->getTable() . '.';
-
-        if (str_starts_with($columnName, $prefix)) {
-            $columnName = substr($columnName, strlen($prefix));
-        }
+        $columnName = $this->withoutTablePrefix($classReflection, $columnName);
 
         if (! $this->modelSchema->hasModelColumn($modelInstance, $columnName)) {
             return null;
