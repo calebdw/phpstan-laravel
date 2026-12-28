@@ -77,8 +77,8 @@ resolves `name` on `User` rather than on `Post`. Builder methods in the middle
 of the chain do not break it, since they return the relation.
 
 A column qualified with the model's own table reads as the plain column, and
-`qualifyColumn()` resolves to that constant, so the two combine. A relation that
-joins a pivot table needs the qualified name:
+`qualifyColumn()` resolves to that constant, so the two combine. On a pivot
+relation, qualifying a column avoids ambiguity when both tables have that name:
 
 ```php
 User::query()->qualifyColumn('name');                       // 'users.name'
@@ -86,8 +86,14 @@ $user->accounts()->pluck($user->accounts()->qualifyColumn('id')); // Collection<
 User::query()->pluck('accounts.name');                      // Collection<int, mixed>
 ```
 
-A column of another table comes from a join the model cannot see, so it stays
-`mixed`.
+A column of another table stays `mixed`. The schema alone does not describe
+the joined result: outer joins can add nulls, and Eloquent handles joined
+columns differently in `pluck()` and `value()`.
+
+Literal qualification assumes the model's configured table. Custom
+`qualifyColumn()` overrides keep their declared return types. Visible chains
+that change the table or query, such as `from('users as u')`, remain `string`;
+table changes stored in variables are not tracked.
 
 Keys come from the raw database column, not model casts or accessors. After
 PHP's array-key conversion, their types are generalized to `int`, `string`, or
