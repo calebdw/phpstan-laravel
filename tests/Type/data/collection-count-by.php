@@ -51,3 +51,14 @@ function testEnumKeys(Collection $items): void
 {
     assertType('Illuminate\Support\Collection<10|20, int>', $items->countBy(fn ($i) => $i['key']->value));
 }
+
+/**
+ * @param Collection<int, array{key: mixed}> $rows
+ * @param Collection<int, mixed> $items
+ */
+function testUnknownKeys(Collection $rows, Collection $items): void
+{
+    assertType('Illuminate\Support\Collection<(int|string), int>', $rows->countBy('key'));
+    assertType('Illuminate\Support\Collection<(int|string), array{key: mixed}>', $rows->keyBy('key'));
+    assertType('Illuminate\Support\Collection<(int|string), int>', $items->countBy());
+}
