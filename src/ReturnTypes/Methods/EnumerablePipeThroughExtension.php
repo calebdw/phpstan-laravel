@@ -48,7 +48,7 @@ final class EnumerablePipeThroughExtension implements DynamicMethodReturnTypeExt
                 return null;
             }
 
-            $next = $this->columnHelper->getTypeFromArg($carry, new Arg($item->value), $scope);
+            $next = $this->columnHelper->getTypeFromArg($carry, new Arg($item->value), $scope, stringIsCallable: true);
 
             if ($next === null) {
                 return null;
