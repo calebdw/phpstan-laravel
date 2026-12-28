@@ -143,3 +143,18 @@ Protected and private instance properties also keep their declared types when
 the calling scope can read them. Otherwise PHP calls `__get()` and reads the
 input, so validation narrows that access. Static properties do not prevent
 these instance accesses from reading the input.
+
+`validate($rules)` on a [Laravel MCP][mcp] `Laravel\Mcp\Request` returns the
+same shape. That request has no magic properties, so only the returned array
+is typed.
+
+```php
+public function handle(Request $request): Response
+{
+    $data = $request->validate(['title' => 'required|string']);
+    // array{title: string}
+}
+```
+
+<!-- links -->
+[mcp]: https://laravel.com/docs/mcp
