@@ -51,7 +51,7 @@ final class EnumerableMapToGroupsExtension implements DynamicMethodReturnTypeExt
 
         $calledOnType = $scope->getType($methodCall->var);
         $from         = $calledOnType->getTemplateType(Enumerable::class, 'TValue');
-        $pairType     = $this->columnHelper->getTypeFromArg($from, $callbackArg, $scope);
+        $pairType     = $this->columnHelper->getTypeFromArg($from, $callbackArg, $scope, stringIsCallable: true);
 
         if ($pairType === null || $pairType->isArray()->no()) {
             return null;

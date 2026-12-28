@@ -169,11 +169,17 @@ final class ColumnHelper
         return array_values($slots);
     }
 
-    public function getTypeFromArg(Type $from, Arg $arg, Scope $scope): Type|null
+    /**
+     * Collection::valueRetriever() and the pluck helpers read a string as a
+     * key even when it names a PHP function (`'count'`, `'date'`, `'key'`).
+     * Pass $stringIsCallable for a parameter that takes a callable, where
+     * such a string is the callback.
+     */
+    public function getTypeFromArg(Type $from, Arg $arg, Scope $scope, bool $stringIsCallable = false): Type|null
     {
         $type = $scope->getType($arg->value);
 
-        if ($type->isCallable()->yes()) {
+        if ($type->isCallable()->yes() && ($stringIsCallable || ! $type->isString()->yes())) {
             return $this->closureBodyHelper->returnTypeFromCallable($arg->value, [$from], $scope);
         }
 
