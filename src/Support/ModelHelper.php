@@ -20,6 +20,7 @@ use PHPStan\Type\TypeUtils;
 use function array_key_exists;
 use function is_string;
 use function rescue;
+use function str_contains;
 
 #[AutowiredService]
 final class ModelHelper
@@ -65,34 +66,41 @@ final class ModelHelper
         return $this->instances[$className] = $modelInstance instanceof Model ? $modelInstance : null;
     }
 
-    /**
-     * The constant result of qualifyColumn() on each model, or null when a model
-     * or a column is not known.
-     */
     public function getQualifiedColumnType(Type $models, Type $columns): Type|null
     {
-        $classes = $models->getObjectClassReflections();
-        $strings = $columns->getConstantStrings();
-
-        if ($classes === [] || $strings === [] || ! $columns->isConstantScalarValue()->yes()) {
+        if (! $columns->isString()->yes() || ! $columns->isConstantScalarValue()->yes()) {
             return null;
         }
 
-        $types = [];
+        $types   = [];
+        $strings = $columns->getConstantStrings();
 
-        foreach ($classes as $class) {
-            $model = $this->getModelInstance($class);
+        foreach (TypeUtils::flattenTypes($models) as $receiver) {
+            $classes = $receiver->getObjectClassReflections();
 
-            if ($model === null) {
+            if ($classes === []) {
                 return null;
             }
 
-            foreach ($strings as $column) {
-                $types[] = new ConstantStringType($model->qualifyColumn($column->getValue()));
+            foreach ($classes as $class) {
+                if (! $class->is(Model::class) || $class->getNativeMethod('qualifyColumn')->getDeclaringClass()->getName() !== Model::class) {
+                    return null;
+                }
+
+                $model = $this->getModelInstance($class);
+
+                if ($model === null) {
+                    return null;
+                }
+
+                foreach ($strings as $column) {
+                    $name    = $column->getValue();
+                    $types[] = new ConstantStringType(str_contains($name, '.') ? $name : $model->getTable() . '.' . $name);
+                }
             }
         }
 
-        return TypeCombinator::union(...$types);
+        return $types === [] ? null : TypeCombinator::union(...$types);
     }
 
     public function getModelKeyType(Type $modelType): Type
