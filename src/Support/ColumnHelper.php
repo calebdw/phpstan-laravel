@@ -131,7 +131,7 @@ final class ColumnHelper
                 => new BenevolentUnionType([new IntegerType(), new StringType()]),
             $type->isNull()->yes() => new ConstantStringType(''),
             $type->isObject()->yes() => new StringType(),
-            default => $type,
+            default => $type->toArrayKey(),
         };
     }
 
@@ -172,14 +172,12 @@ final class ColumnHelper
     /**
      * Collection::valueRetriever() and the pluck helpers read a string as a
      * key even when it names a PHP function (`'count'`, `'date'`, `'key'`).
-     * Pass $stringIsCallable for a parameter that takes a callable, where
-     * such a string is the callback.
      */
-    public function getTypeFromArg(Type $from, Arg $arg, Scope $scope, bool $stringIsCallable = false): Type|null
+    public function getTypeFromArg(Type $from, Arg $arg, Scope $scope): Type|null
     {
         $type = $scope->getType($arg->value);
 
-        if ($type->isCallable()->yes() && ($stringIsCallable || ! $type->isString()->yes())) {
+        if (! $type->isString()->yes() && $type->isCallable()->yes()) {
             return $this->closureBodyHelper->returnTypeFromCallable($arg->value, [$from], $scope);
         }
 

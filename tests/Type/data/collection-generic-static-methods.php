@@ -189,8 +189,8 @@ function test(
     assertType('Illuminate\Support\Collection<int|string, int|string>', $items->pad(1, 'bar'));
 
     assertType('Illuminate\Support\Collection<string, int>', $collection->countBy('email'));
-    assertType('Illuminate\Support\Collection<mixed, int>', $customEloquentCollection->countBy('foo'));
-    assertType('Illuminate\Support\Collection<mixed, int>', $secondCustomEloquentCollection->countBy('foo'));
+    assertType('Illuminate\Support\Collection<(int|string), int>', $customEloquentCollection->countBy('foo'));
+    assertType('Illuminate\Support\Collection<(int|string), int>', $secondCustomEloquentCollection->countBy('foo'));
     assertType('Illuminate\Support\Collection<(int|string), int>', $items->countBy('bar'));
 
     assertType('Illuminate\Database\Eloquent\Collection<int, App\User>', $collection->concat([new User()]));
