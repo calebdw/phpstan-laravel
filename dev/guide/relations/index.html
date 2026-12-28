@@ -701,6 +701,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#default-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Default models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pivot-accessors" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1459,6 +1470,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#default-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Default models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pivot-accessors" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1548,20 +1570,38 @@ related model, just as they do on its Eloquent builder:</p>
 row, but still return null when the selected attribute itself is nullable.
 Non-constant column names and raw expressions remain <code>mixed</code>. Overrides on
 custom builders or relations retain their declared return types.</p>
+<h2 id="default-models">Default models<a class="headerlink" href="#default-models" title="Permanent link">&para;</a></h2>
+<p><code>BelongsTo</code>, <code>HasOne</code>, <code>MorphOne</code>, and <code>MorphTo</code> accept an optional third
+template for the relationship result. It defaults to the related model
+or <code>null</code>, so existing two-argument annotations remain valid.
+<code>HasOneThrough</code> uses its fourth template for the result.</p>
+<p>Declare a non-null result when the relationship supplies a default model:</p>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="sd">/** @return BelongsTo&lt;User, $this, User&gt; */</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">user</span><span class="p">()</span><span class="o">:</span> <span class="nx">BelongsTo</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">{</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="k">return</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">belongsTo</span><span class="p">(</span><span class="nx">User</span><span class="o">::</span><span class="na">class</span><span class="p">)</span><span class="o">-&gt;</span><span class="na">withDefault</span><span class="p">();</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Both <code>$post-&gt;user</code> and <code>$post-&gt;user()-&gt;getResults()</code> now have type <code>User</code>.
+<code>withDefault()</code> also updates an existing relation variable's result type.
+Passing <code>false</code> or an empty array disables the default and restores the nullable
+result. Unknown booleans and possibly empty arrays remain conservative.</p>
+<p>This changes the relationship result, not arbitrary query results:
+<code>$post-&gt;user()-&gt;first()</code> can still return <code>null</code>.</p>
 <h2 id="pivot-accessors">Pivot accessors<a class="headerlink" href="#pivot-accessors" title="Permanent link">&para;</a></h2>
 <p><code>BelongsToMany</code> and <code>MorphToMany</code> results carry their pivot model, including a
 custom accessor named with <code>as()</code>. Declare the pivot class and accessor as the
 third and fourth relation templates:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="sd">/** @return BelongsToMany&lt;Podcast, $this, Subscription, 'subscription'&gt; */</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">podcasts</span><span class="p">()</span><span class="o">:</span> <span class="nx">BelongsToMany</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">{</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="k">return</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">belongsToMany</span><span class="p">(</span><span class="nx">Podcast</span><span class="o">::</span><span class="na">class</span><span class="p">)</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="o">-&gt;</span><span class="na">using</span><span class="p">(</span><span class="nx">Subscription</span><span class="o">::</span><span class="na">class</span><span class="p">)</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="o">-&gt;</span><span class="na">as</span><span class="p">(</span><span class="s1">'subscription'</span><span class="p">);</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nv">$member</span><span class="o">-&gt;</span><span class="na">podcasts</span><span class="p">()</span><span class="o">-&gt;</span><span class="na">firstOrFail</span><span class="p">()</span><span class="o">-&gt;</span><span class="na">subscription</span><span class="p">;</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="nv">$member</span><span class="o">-&gt;</span><span class="na">podcasts</span><span class="o">-&gt;</span><span class="na">firstOrFail</span><span class="p">()</span><span class="o">-&gt;</span><span class="na">subscription</span><span class="p">;</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="sd">/** @return BelongsToMany&lt;Podcast, $this, Subscription, 'subscription'&gt; */</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">podcasts</span><span class="p">()</span><span class="o">:</span> <span class="nx">BelongsToMany</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">{</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="k">return</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">belongsToMany</span><span class="p">(</span><span class="nx">Podcast</span><span class="o">::</span><span class="na">class</span><span class="p">)</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="o">-&gt;</span><span class="na">using</span><span class="p">(</span><span class="nx">Subscription</span><span class="o">::</span><span class="na">class</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="o">-&gt;</span><span class="na">as</span><span class="p">(</span><span class="s1">'subscription'</span><span class="p">);</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">}</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nv">$member</span><span class="o">-&gt;</span><span class="na">podcasts</span><span class="p">()</span><span class="o">-&gt;</span><span class="na">firstOrFail</span><span class="p">()</span><span class="o">-&gt;</span><span class="na">subscription</span><span class="p">;</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="nv">$member</span><span class="o">-&gt;</span><span class="na">podcasts</span><span class="o">-&gt;</span><span class="na">firstOrFail</span><span class="p">()</span><span class="o">-&gt;</span><span class="na">subscription</span><span class="p">;</span>
 </span></code></pre></div>
 <p>Both accessor expressions have type <code>Subscription</code>. The pivot shape is
 preserved in collection results, including custom model
