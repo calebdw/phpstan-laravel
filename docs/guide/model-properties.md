@@ -53,11 +53,11 @@ $user->getRawOriginal('meta');       // string
 A save copies the attributes into the original values, so after a save they
 hold what was assigned. A date, JSON, encrypted, hashed or enum cast converts an
 assigned value before it is stored, so the column type holds there. A class cast
-stores what its `set()` returns, so `getRawOriginal()` uses the declared return
-type of `set()`, and remains `mixed` when `set()` declares no type or can return
-an array. A primitive cast such as `int` or `boolean`, a `timestamp` cast, a
-custom date format and a set mutator store the value as it was assigned, so
-`getRawOriginal()` remains `mixed` for those columns. This includes an
+stores what its `set()` returns, so `getRawOriginal()` adds the declared return
+type of `set()` to the column type, and remains `mixed` when `set()` declares no
+type or can return an array. A primitive cast such as `int` or `boolean`, a
+`timestamp` cast, a custom date format and a set mutator store the value as it
+was assigned, so `getRawOriginal()` remains `mixed` for those columns. This includes an
 incrementing key, which Laravel casts to `int`.
 
 A default argument is added to the type: the original values miss a column

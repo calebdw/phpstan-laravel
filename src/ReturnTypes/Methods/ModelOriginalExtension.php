@@ -92,6 +92,7 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
 
         $name              = $methodReflection->getName();
         $types             = [];
+        $returnsDefault    = false;
         $transformsDefault = false;
         $keys              = $this->typeHelper->constantStrings($key);
 
@@ -136,11 +137,18 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
                 $types[] = $type;
 
                 if ($name !== 'getOriginal') {
+                    $returnsDefault = true;
+
                     continue;
                 }
 
+                // Decided for each model and key, as a union can mix both.
                 foreach ($classes as $class) {
-                    $transformsDefault = $transformsDefault || $this->transformsValue($class, $column);
+                    if ($this->transformsValue($class, $column)) {
+                        $transformsDefault = true;
+                    } else {
+                        $returnsDefault = true;
+                    }
                 }
             }
         }
@@ -158,9 +166,11 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
         if ($default !== null) {
             $defaultType = $this->typeHelper->valueOf($scope->getType($default->value), $scope);
 
-            if (! $transformsDefault) {
+            if ($returnsDefault) {
                 $types[] = $defaultType;
-            } elseif (! $defaultType->isNull()->no()) {
+            }
+
+            if ($transformsDefault && ! $defaultType->isNull()->no()) {
                 $types[] = new NullType();
             }
         }
@@ -228,7 +238,12 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
         }
 
         $columnType = $this->modelPropertyHelper->getRawColumnType($class, $column);
-        $cast       = $this->modelCastHelper->getCastForProperty($class, $column);
+
+        if ($columnType === null) {
+            return null;
+        }
+
+        $cast = $this->modelCastHelper->getCastForProperty($class, $column);
 
         if ($cast === null || str_starts_with($cast, 'encrypted')) {
             return $columnType;
@@ -284,7 +299,8 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
             $types[] = $setType;
         }
 
-        return $types === [] ? null : TypeCombinator::union(...$types);
+        // A fetch still reads the column value.
+        return $types === [] ? null : TypeCombinator::union($columnType, ...$types);
     }
 
     /** Whether getOriginal() runs a value of the key through an accessor or a cast. */

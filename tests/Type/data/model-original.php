@@ -148,3 +148,35 @@ function storedAsAssigned(OriginalMutators $model, User $user): void
     // A class cast whose set() declares no type.
     assertType('mixed', $user->getRawOriginal('favorites'));
 }
+
+/** @implements \Illuminate\Contracts\Database\Eloquent\CastsAttributes<int, int> */
+final class IntegerSetCast implements \Illuminate\Contracts\Database\Eloquent\CastsAttributes
+{
+    public function get(Model $model, string $key, mixed $value, array $attributes): int
+    {
+        return (int) $value;
+    }
+
+    public function set(Model $model, string $key, mixed $value, array $attributes): int
+    {
+        return (int) $value;
+    }
+}
+
+final class OriginalClassCasts extends Model
+{
+    protected $table = 'users';
+
+    protected $casts = [
+        'email' => IntegerSetCast::class,
+        'unknown_column' => IntegerSetCast::class,
+    ];
+}
+
+function classCastsAndUnions(OriginalClassCasts $model, User|OriginalMutators $models): void
+{
+    assertType('int|string', $model->getRawOriginal('email'));
+    assertType('mixed', $model->getRawOriginal('unknown_column'));
+    assertType("'dflt'|bool", $models->getOriginal('blocked', 'dflt'));
+    assertType('bool|null', $models->getOriginal('blocked', null));
+}
