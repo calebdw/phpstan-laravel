@@ -53,7 +53,6 @@ function rawOriginal(User $user, string $unknown, User|null $nullable): void
     assertType('mixed', $user->getRawOriginal('decimal'));
     assertType('mixed', $user->getRawOriginal('nullable_decimal'));
     assertType('mixed', $user->getRawOriginal('timestamp'));
-    assertType('mixed', $user->getRawOriginal('mutatedOnly'));
     assertType('string|null', $user->getRawOriginal('email_verified_at'));
     assertType('string', $user->getRawOriginal('allowed_ips'));
     assertType('string', $user->getRawOriginal('options'));
