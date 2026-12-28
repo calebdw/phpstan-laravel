@@ -43,6 +43,7 @@
     "doctrine/coding-standard": "^14.0",
     "iamcal/sql-parser": "^0.8.0",
     "laravel/framework": "^12.67.0 || ^13.38.0",
+    "laravel/mcp": "^1.4",
     "laravel/scout": "^11.11",
     "mockery/mockery": "^1.6",
     "nikic/php-parser": "^5.6",

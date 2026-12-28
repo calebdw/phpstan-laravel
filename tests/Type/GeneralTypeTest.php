@@ -121,6 +121,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/http-client-pool.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/key-by.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/managers.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/mcp-request-validate.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/mixin-infinite-recursion.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-attributes.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-get-attribute.php');
