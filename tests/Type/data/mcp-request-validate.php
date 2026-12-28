@@ -60,3 +60,17 @@ function testOwnRequest(OwnRequest $request): void
 class OwnRequest extends Request
 {
 }
+
+class WrappedRequest extends Request
+{
+    /** @return array{data: array<string, mixed>} */
+    public function validate(array $rules, array $messages = [], array $attributes = []): array
+    {
+        return ['data' => parent::validate($rules, $messages, $attributes)];
+    }
+}
+
+function testOverride(WrappedRequest $request): void
+{
+    assertType('array{data: array<string, mixed>}', $request->validate(['title' => 'required|string']));
+}

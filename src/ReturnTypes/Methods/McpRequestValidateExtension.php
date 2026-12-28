@@ -27,7 +27,8 @@ final class McpRequestValidateExtension implements DynamicMethodReturnTypeExtens
 
     public function isMethodSupported(MethodReflection $methodReflection): bool
     {
-        return $methodReflection->getName() === 'validate';
+        return $methodReflection->getName() === 'validate'
+            && $methodReflection->getDeclaringClass()->getName() === Request::class;
     }
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
