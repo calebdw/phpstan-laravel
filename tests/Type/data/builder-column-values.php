@@ -78,20 +78,21 @@ class OverrideModel extends Model
  */
 function rawKeys(Builder $users, Builder $castUsers, Builder $addresses, Builder $models, Builder $unknownSchema, string $integers, string|null $optional, string $partlyUnknown, string $unknown): void
 {
-    assertType('Illuminate\Support\Collection<int<0, max>, string>', $users->pluck('name', 'id'));
-    assertType('Illuminate\Support\Collection<int<0, max>, string>', $users->pluck(key: 'users.id', column: 'name'));
-    assertType('Illuminate\Support\Collection<int<0, max>, string>', $models->pluck('name', 'id'));
-    assertType('Illuminate\Support\Collection<int<0, max>, string>', $castUsers->pluck('id', 'id'));
+    assertType('Illuminate\Support\Collection<int, string>', $users->pluck('name', 'id'));
+    assertType('Illuminate\Support\Collection<int, string>', $users->pluck(key: 'users.id', column: 'name'));
+    assertType('Illuminate\Support\Collection<int, string>', $models->pluck('name', 'id'));
+    assertType('Illuminate\Support\Collection<int, string>', $castUsers->pluck('id', 'id'));
     assertType('Illuminate\Support\Collection<int, bool>', $castUsers->pluck('int', 'int'));
     assertType("Illuminate\Support\Collection<'active'|'don\\'t know'|'inactive', string>", $users->pluck('name', 'enum_status'));
     assertType('Illuminate\Support\Collection<int, string>', $users->pluck('name', $integers));
     assertType('Illuminate\Support\Collection<int, string>', $users->pluck('name', $optional));
-    assertType("Illuminate\Support\Collection<''|int<0, max>, int<0, max>>", $addresses->pluck('id', 'nullable_foreign_id_constrained'));
+    assertType("Illuminate\Support\Collection<''|int, int<0, max>>", $addresses->pluck('id', 'nullable_foreign_id_constrained'));
+    assertType('Illuminate\Support\Collection<1|2, int<0, max>>', $addresses->pluck('id', 'numeric_enum'));
     assertType('Illuminate\Support\Collection<string, int>', $users->pluck('stringButInt', 'stringButInt'));
     assertType('Illuminate\Support\Collection<(int|string), string>', $users->pluck('name', $unknown));
     assertType('Illuminate\Support\Collection<(int|string), string>', $users->pluck('name', $partlyUnknown));
     assertType('Illuminate\Support\Collection<(int|string), mixed>', $unknownSchema->pluck('name', 'id'));
-    assertType('Illuminate\Support\Collection<int<0, max>, string>', User::pluck('name', 'id'));
+    assertType('Illuminate\Support\Collection<int, string>', User::pluck('name', 'id'));
 }
 
 /**
