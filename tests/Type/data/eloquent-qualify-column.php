@@ -111,3 +111,72 @@ function additionalCases(CustomTableModel $custom, Builder $models, User $user, 
     assertType('string', User::from('users as u')->qualifyColumn('name'));
     assertType('string', $user->setTable('other_users')->qualifyColumn('name'));
 }
+
+/**
+ * @param Builder<User> $builder
+ * @param 'name'|'email' $column
+ * @param array{first: 'id', second?: 'name'} $optional
+ * @param array{'id'}|array{'name', 'email'} $arrays
+ * @param array<string> $unknown
+ * @param array{known: 'id', ...<string, string>} $open
+ */
+function qualifyColumns(User $user, Builder $builder, User|Account $models, Model $model, string $column, array $optional, array $arrays, array $unknown, array $open): void
+{
+    assertType("array{'users.id', 'users.name'}", $user->qualifyColumns(['id', 'name']));
+    assertType("array{'users.id', 'users.name'}", $builder->qualifyColumns(['id', 'name']));
+    assertType("array{'users.id', 'users.name'}", User::query()->qualifyColumns(['id', 'name']));
+    assertType("array{'accounts.id', 'accounts.name'}", $user->accounts()->qualifyColumns(['id', 'name']));
+    assertType("array{key: 'users.id', label: 'users.name'}", $user->qualifyColumns(['key' => 'id', 'label' => 'name']));
+    assertType("array{2: 'users.id', 9: 'users.name'}", $user->qualifyColumns([2 => 'id', 9 => 'name']));
+    assertType("array{'users.name'}", $user->qualifyColumns(columns: ['name']));
+    assertType("array{'posts.id', 'users.*'}", $user->qualifyColumns(['posts.id', '*']));
+    assertType("array{'users.email'|'users.name'}", $user->qualifyColumns([$column]));
+    assertType("array{first: 'users.id', second?: 'users.name'}", $user->qualifyColumns($optional));
+    assertType("array{'users.id'}|array{'users.name', 'users.email'}", $user->qualifyColumns($arrays));
+    assertType("array{'accounts.id', 'accounts.name'}|array{'users.id', 'users.name'}", $models->qualifyColumns(['id', 'name']));
+    assertType('array{}', $model->qualifyColumns([]));
+    assertType('array', $model->qualifyColumns(['name']));
+    assertType('array', $user->qualifyColumns($unknown));
+    assertType('array', $user->qualifyColumns($open));
+    assertType('array<string, mixed>', $builder->qualifyColumns($unknown));
+    assertType('array<string, mixed>', $builder->from('users as u')->qualifyColumns(['id']));
+}
+
+final class CustomPluralQualifierModel extends Model
+{
+    /** @return array{custom: string} */
+    public function qualifyColumns($columns): array
+    {
+        return ['custom' => 'fixed.name'];
+    }
+}
+
+/** @extends Builder<User> */
+final class CustomPluralQualifierBuilder extends Builder
+{
+    /** @return array{custom: string} */
+    public function qualifyColumns($columns): array
+    {
+        return ['custom' => 'fixed.name'];
+    }
+}
+
+/** @extends HasMany<Account, User> */
+final class CustomPluralQualifierRelation extends HasMany
+{
+    /** @return array{custom: string} */
+    public function qualifyColumns($columns): array
+    {
+        return ['custom' => 'fixed.name'];
+    }
+}
+
+function pluralOverrides(CustomPluralQualifierModel $custom, CustomQualifierModel $model, CustomQualifierBuilder $builder, CustomPluralQualifierBuilder $customBuilder, CustomPluralQualifierRelation $customRelation): void
+{
+    assertType('array{custom: string}', $custom->qualifyColumns(['name']));
+    assertType('array<string, mixed>', $custom->newQuery()->qualifyColumns(['name']));
+    assertType('array', $model->qualifyColumns(['name']));
+    assertType('array<string, mixed>', $builder->qualifyColumns(['name']));
+    assertType('array{custom: string}', $customBuilder->qualifyColumns(['name']));
+    assertType('array{custom: string}', $customRelation->qualifyColumns(['name']));
+}

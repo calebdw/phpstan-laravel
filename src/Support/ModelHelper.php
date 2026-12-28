@@ -10,6 +10,7 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\BenevolentUnionType;
+use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\StringType;
@@ -97,6 +98,51 @@ final class ModelHelper
                     $name    = $column->getValue();
                     $types[] = new ConstantStringType(str_contains($name, '.') ? $name : $model->getTable() . '.' . $name);
                 }
+            }
+        }
+
+        return $types === [] ? null : TypeCombinator::union(...$types);
+    }
+
+    public function getQualifiedColumnsType(Type $models, Type $columns): Type|null
+    {
+        if (! $columns->isConstantArray()->yes()) {
+            return null;
+        }
+
+        $types = [];
+
+        foreach (TypeUtils::flattenTypes($models) as $model) {
+            $classes = $model->getObjectClassReflections();
+
+            if ($classes === []) {
+                return null;
+            }
+
+            foreach ($classes as $class) {
+                if (! $class->is(Model::class) || $class->getNativeMethod('qualifyColumns')->getDeclaringClass()->getName() !== Model::class) {
+                    return null;
+                }
+            }
+
+            foreach ($columns->getConstantArrays() as $array) {
+                if ($array->isUnsealed()->yes()) {
+                    return null;
+                }
+
+                $builder = ConstantArrayTypeBuilder::createEmpty();
+
+                foreach ($array->getKeyTypes() as $i => $key) {
+                    $type = $this->getQualifiedColumnType($model, $array->getValueTypes()[$i]);
+
+                    if ($type === null) {
+                        return null;
+                    }
+
+                    $builder->setOffsetValueType($key, $type, $array->isOptionalKey($i));
+                }
+
+                $types[] = $builder->getArray();
             }
         }
 

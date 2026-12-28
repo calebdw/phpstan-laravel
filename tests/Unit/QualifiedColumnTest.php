@@ -45,6 +45,13 @@ final class QualifiedColumnTest extends TestCase
             $own = $model->newQuery()->where('id', 1);
 
             self::assertSame('qualified_users.code', $own->qualifyColumn('code'));
+            self::assertSame(['qualified_users.id', 'qualified_users.code'], $model->qualifyColumns(['id', 'code']));
+            self::assertSame(['qualified_users.id', 'qualified_users.code'], $own->qualifyColumns(['id', 'code']));
+            self::assertSame(
+                [3 => 'qualified_users.code', 'named' => 'qualified_accounts.code'],
+                $own->qualifyColumns([3 => 'code', 'named' => 'qualified_accounts.code']),
+            );
+            self::assertSame([], $own->qualifyColumns([]));
             self::assertSame([9], $own->pluck('qualified_users.code')->all());
             self::assertSame(9, $own->value('qualified_users.code'));
 
@@ -67,5 +74,17 @@ final class QualifiedColumnTest extends TestCase
                 Model::setConnectionResolver($previous);
             }
         }
+    }
+
+    public function testPluralQualificationUsesSingularOverride(): void
+    {
+        $model = new class extends Model {
+            public function qualifyColumn(mixed $column): string
+            {
+                return 'custom.' . $column;
+            }
+        };
+
+        self::assertSame(['key' => 'custom.name'], $model->qualifyColumns(['key' => 'name']));
     }
 }

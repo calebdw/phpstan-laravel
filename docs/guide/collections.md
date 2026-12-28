@@ -82,6 +82,7 @@ relation, qualifying a column avoids ambiguity when both tables have that name:
 
 ```php
 User::query()->qualifyColumn('name');                       // 'users.name'
+User::query()->qualifyColumns(['id', 'name']);              // array{'users.id', 'users.name'}
 $user->accounts()->pluck($user->accounts()->qualifyColumn('id')); // Collection<int, int<0, max>>
 User::query()->pluck('accounts.name');                      // Collection<int, mixed>
 ```
@@ -94,6 +95,10 @@ Literal qualification assumes the model's configured table. Custom
 `qualifyColumn()` overrides keep their declared return types. Visible chains
 that change the table or query, such as `from('users as u')`, remain `string`;
 table changes stored in variables are not tracked.
+
+`qualifyColumns()` preserves the keys and optional entries of literal arrays.
+Already qualified columns stay unchanged. Arrays with unknown column names
+retain the declared return type.
 
 Keys come from the raw database column, not model casts or accessors. After
 PHP's array-key conversion, their types are generalized to `int`, `string`, or
