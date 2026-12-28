@@ -11,11 +11,13 @@ use Illuminate\Support\LazyCollection;
 /**
  * @param Collection<int<0, max>, string> $names
  * @param Collection<'x'|'y', string> $literals
+ * @param Collection<int<0, max>|'x', string> $mixed
+ * @param Collection<array-key, string> $unknown
  * @param Enumerable<int<0, max>, string> $enumerable
  * @param LazyCollection<int<0, max>, string> $lazy
  * @param EloquentCollection<int<0, max>, User> $users
  */
-function accepted(Collection $names, Collection $literals, Enumerable $enumerable, LazyCollection $lazy, EloquentCollection $users, int $id, string $key): void
+function accepted(Collection $names, Collection $literals, Collection $mixed, Collection $unknown, Enumerable $enumerable, LazyCollection $lazy, EloquentCollection $users, int $id, string $key): void
 {
     User::query()->pluck('name', 'id')->get($id);
     User::all()->keyBy('id')->get($id);
@@ -29,6 +31,11 @@ function accepted(Collection $names, Collection $literals, Enumerable $enumerabl
     $names->except([$id]);
     $names->only(new Collection([$id]));
     $literals->get($key);
+    $literals->get('x');
+    $mixed->get($id);
+    $mixed->get($key);
+    $unknown->get($id);
+    $unknown->get($key);
     $enumerable->get($id);
     $enumerable->has($id);
     $enumerable->only([$id]);
@@ -87,7 +94,10 @@ function impossible(Collection $names, Collection $literals, LazyCollection $laz
     $names->hasAny('a');
     $names->only(['a']);
     $names->except(['a']);
+    $names->get(-1);
     $literals->get(5);
+    $literals->get('z');
+    $literals->has(['x', 'z']);
     $lazy->get('a');
 
     // These change the collection, so they still need an exact key.

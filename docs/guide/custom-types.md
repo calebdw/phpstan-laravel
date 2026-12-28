@@ -237,9 +237,10 @@ function factoryFor(string $model)
 
 ## lookup-key
 
-The `lookup-key<TKey>` type widens a key type to its general type: `int<0, max>`
-becomes `int`, and `'x'|'y'` becomes `string`. Use it for a parameter that only
-looks up a key, where a key that does not exist is harmless:
+The `lookup-key<TKey>` type accepts any key that may be a `TKey`. For
+`int<0, max>` keys it accepts an `int`, and for `'x'|'y'` keys it accepts a
+`string`, but not `'z'`. Use it for a parameter that only looks up a key, where
+a key that does not exist is harmless:
 
 ```php
 /**

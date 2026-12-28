@@ -125,15 +125,15 @@ differently for a key that is not there. See
 
 Key types are often narrower than the variable you look up with, such as
 `int<0, max>` for an unsigned ID. `get`, `has`, `hasAny`, `only` and `except`
-accept any key of the same general type, because a key that is not there is
-simply not found:
+accept any key that may match, because a key that is not there is simply not
+found. A key that can never match is an error:
 
 ```php
 /** @var int $id */
 $names = User::pluck('name', 'id');  // Collection<int<0, max>, string>
 
 $names->get($id);    // string|null
-$names->get('foo');  // error: expects int|null, string given
+$names->get('foo');  // error: expects int<0, max>|null, string given
 ```
 
 Methods that change the collection, such as `put` and `pull`, still expect the

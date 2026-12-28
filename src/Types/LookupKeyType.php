@@ -10,15 +10,20 @@ use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\Type\CompoundType;
 use PHPStan\Type\GeneralizePrecision;
 use PHPStan\Type\Generic\TemplateTypeVariance;
+use PHPStan\Type\IntegerType;
 use PHPStan\Type\LateResolvableType;
+use PHPStan\Type\NeverType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Traits\LateResolvableTypeTrait;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
 use PHPStan\Type\VerbosityLevel;
 
 /**
  * The keys that a collection can be searched for. TKey may be inferred as
- * narrowly as int<0, max>, but looking up any other int only finds nothing.
+ * narrowly as int<0, max>, while any int that may be in that range is a valid
+ * key to look up. Only a key that can never match is rejected.
  *
  * @phpstan-ignore phpstanApi.interface (LateResolvableType has no public substitute)
  */
@@ -32,7 +37,27 @@ final class LookupKeyType implements CompoundType, LateResolvableType
 
     protected function getResult(): Type
     {
-        return $this->type->generalize(GeneralizePrecision::lessSpecific());
+        if (! $this->isResolvable()) {
+            return $this->type;
+        }
+
+        $types = [];
+
+        foreach ([new IntegerType(), new StringType()] as $general) {
+            $keys = TypeCombinator::intersect($this->type, $general);
+
+            if ($keys instanceof NeverType) {
+                continue;
+            }
+
+            $types[] = match (true) {
+                $keys->equals($general) => $general,
+                $keys->isInteger()->yes() => new LookupIntegerKeyType($keys, $general),
+                default => new LookupStringKeyType($keys, $general),
+            };
+        }
+
+        return $types === [] ? $this->type : TypeCombinator::union(...$types);
     }
 
     public function isResolvable(): bool
