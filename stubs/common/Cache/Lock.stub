@@ -1,0 +1,27 @@
+<?php
+
+namespace Illuminate\Cache;
+
+abstract class Lock implements \Illuminate\Contracts\Cache\Lock
+{
+    /**
+     * @template TReturn
+     *
+     * @param  (callable(): TReturn)|null  $callback
+     * @param-immediately-invoked-callable $callback
+     * @return ($callback is null ? bool : TReturn|false)
+     */
+    public function get($callback = null) {}
+
+    /**
+     * @template TReturn
+     *
+     * @param  int  $seconds
+     * @param  (callable(): TReturn)|null  $callback
+     * @param-immediately-invoked-callable $callback
+     * @return ($callback is null ? true : TReturn)
+     *
+     * @throws \Illuminate\Contracts\Cache\LockTimeoutException
+     */
+    public function block($seconds, $callback = null) {}
+}
