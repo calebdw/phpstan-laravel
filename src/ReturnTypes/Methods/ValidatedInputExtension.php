@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
+use CalebDW\PhpstanLaravel\Support\ValidatedInputHelper;
 use CalebDW\PhpstanLaravel\Support\ValidationHelper;
 use Illuminate\Support\ValidatedInput;
 use PhpParser\Node\Arg;
@@ -22,6 +24,7 @@ use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeUtils;
 
 use function array_filter;
 use function array_map;
@@ -36,6 +39,8 @@ final class ValidatedInputExtension implements DynamicMethodReturnTypeExtension
     public function __construct(
         private ColumnHelper $columnHelper,
         private ValidationHelper $validationHelper,
+        private ValidatedInputHelper $validatedInputHelper,
+        private CallHelper $callHelper,
     ) {
     }
 
@@ -51,21 +56,40 @@ final class ValidatedInputExtension implements DynamicMethodReturnTypeExtension
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOn = $scope->getType($methodCall->var);
-        $data     = $calledOn->getTemplateType(ValidatedInput::class, 'TData');
+        $name  = $methodReflection->getName();
+        $types = [];
 
-        // Without a shape the data can also be a list, so the declared types stay.
-        if (! $data->isConstantArray()->yes()) {
-            return null;
+        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $calledOn) {
+            if (! $calledOn->hasMethod($name)->yes()) {
+                return null;
+            }
+
+            $method  = $calledOn->getMethod($name, $scope);
+            $type    = $this->callHelper->returnType($method, $methodCall, $scope);
+            $data    = $calledOn->getTemplateType(ValidatedInput::class, 'TData');
+            $classes = $calledOn->getObjectClassReflections();
+            $native  = $classes !== [];
+
+            foreach ($classes as $class) {
+                $native = $native && $this->validatedInputHelper->supports($class, $name);
+            }
+
+            if ($native && $data->isConstantArray()->yes()) {
+                $type = (match ($name) {
+                    'collect' => $this->collect($data, $methodCall, $scope),
+                    'except' => $this->except($data, $methodCall->getArgs(), $scope),
+                    'merge' => $this->merge($calledOn, $data, $methodCall, $scope),
+                    'only' => $this->only($data, $methodCall->getArgs(), $scope),
+                    default => $this->input($data, $methodCall, $scope),
+                }) ?? $type;
+            } elseif ($name === 'offsetGet' && $this->validatedInputHelper->isNativeMethod($method->getDeclaringClass(), $name)) {
+                $type = $scope->getType(new MethodCall(new TypeExpr($calledOn), 'input', $methodCall->getArgs()));
+            }
+
+            $types[] = $type;
         }
 
-        return match ($methodReflection->getName()) {
-            'collect' => $this->collect($data, $methodCall, $scope),
-            'except'  => $this->except($data, $methodCall->getArgs(), $scope),
-            'merge'   => $this->merge($calledOn, $data, $methodCall, $scope),
-            'only'    => $this->only($data, $methodCall->getArgs(), $scope),
-            default   => $this->input($data, $methodCall, $scope),
-        };
+        return $types === [] ? null : TypeCombinator::union(...$types);
     }
 
     private function input(Type $data, MethodCall $methodCall, Scope $scope): Type|null

@@ -61,6 +61,11 @@ $safe->collect('tags');          // Collection<int|string, string>
 
 A property that is not in `rules()` is reported as undefined. `only()` and
 `except()` with a dotted key or a key that is not constant return `array`.
+Magic property reads use the same dotted paths as `input()`, including
+`$safe->{'author.name'}`. A field named `input` is also readable from outside
+the object; accessible declared properties retain their own types.
+Subclass overrides keep their declared return contracts, including when
+array access delegates to an overridden `input()` method.
 
 A key is required when its rules include `required`, `present`, `accepted`
 or `declined`, without `sometimes` or an `exclude` rule. `validated()`

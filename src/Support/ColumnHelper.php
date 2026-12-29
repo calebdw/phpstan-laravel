@@ -248,14 +248,27 @@ final class ColumnHelper
             return $target;
         }
 
+        return $this->dataGetType(
+            $target,
+            $key,
+            $default === null ? new NullType() : $this->typeHelper->valueOf($scope->getType($default->value), $scope),
+            $scope,
+        );
+    }
+
+    public function dataGetType(Type $target, Type $key, Type $default, Scope|null $scope = null): Type|null
+    {
+        if ($key->isNull()->yes()) {
+            return $target;
+        }
+
         $paths = $this->dataGetPaths(TypeCombinator::removeNull($key));
 
         if ($paths === null) {
             return null;
         }
 
-        $default = $default === null ? new NullType() : $this->typeHelper->valueOf($scope->getType($default->value), $scope);
-        $types   = $key->isNull()->no() ? [] : [$target];
+        $types = $key->isNull()->no() ? [] : [$target];
 
         foreach ($paths as $segments) {
             $types[] = $this->dataGetPath($target, $segments, $default, $scope);
@@ -381,7 +394,7 @@ final class ColumnHelper
      *
      * @param list<Type|string> $segments
      */
-    private function dataGetPath(Type $target, array $segments, Type $default, Scope $scope): Type
+    private function dataGetPath(Type $target, array $segments, Type $default, Scope|null $scope): Type
     {
         $missing = false;
 
@@ -411,7 +424,7 @@ final class ColumnHelper
      *
      * @param list<Type|string> $rest
      */
-    private function dataGetWildcard(Type $target, array $rest, Type $default, Scope $scope): Type
+    private function dataGetWildcard(Type $target, array $rest, Type $default, Scope|null $scope): Type
     {
         if ($target->isIterable()->no()) {
             return $default;
@@ -438,7 +451,7 @@ final class ColumnHelper
      *
      * @return array{0: Type|null, 1: bool}
      */
-    private function dataGetSegment(Type $target, Type|string $segment, Scope $scope): array
+    private function dataGetSegment(Type $target, Type|string $segment, Scope|null $scope): array
     {
         $offset  = is_string($segment) ? new ConstantStringType($segment) : $segment;
         $values  = [];
@@ -466,7 +479,7 @@ final class ColumnHelper
 
             $property = $this->segmentProperty($segment);
 
-            if ($property === null) {
+            if ($property === null || $scope === null) {
                 return [new MixedType(), true];
             }
 
