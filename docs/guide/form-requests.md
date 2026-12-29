@@ -45,6 +45,23 @@ $post->integer('age');           // int
 $post->enum('status', PostStatus::class); // PostStatus|null
 ```
 
+The object from `safe()` reads with the types of that shape. A key that can be
+missing is `null`, or the default you pass to `input()`:
+
+```php
+$safe = $post->safe();
+
+$safe->title;                    // string
+$safe['body'];                   // string|null
+$safe->input('author.name');     // string
+$safe->only(['title', 'body']);  // array{title: string, body?: string|null}
+$safe->except('tags');           // the shape without tags
+$safe->collect('tags');          // Collection<int|string, string>
+```
+
+A property that is not in `rules()` is reported as undefined. `only()` and
+`except()` with a dotted key or a key that is not constant return `array`.
+
 A key is required when its rules include `required`, `present`, `accepted`
 or `declined`, without `sometimes` or an `exclude` rule. `validated()`
 rebuilds an `array` parent with child rules from the children that exist,
