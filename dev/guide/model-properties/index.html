@@ -1814,6 +1814,10 @@ work. You can annotate your own the same way:</p>
 <p><code>qualifyColumn('*')</code> and <code>qualifyColumns(['id', '*'])</code> accept the wildcard
 on Eloquent builders and relations, allowing selections such as <code>users.*</code>.
 Other column names are still checked, even alongside <code>'*'</code>.</p>
+<p>A JSON path such as <code>meta-&gt;notifications-&gt;email</code> is checked by its column,
+<code>meta</code>. The keys after it are not checked, and neither is whether the method
+supports a path. <code>where()</code>, <code>update()</code> and <code>fill()</code> do, but <code>value()</code> on an
+Eloquent builder returns null for one.</p>
 <p>It is a type rather than a rule, which is why it has no <code>laravel.</code> identifier:
 the option activates <a href="../custom-types/"><code>model-property</code></a>, and PHPStan's ordinary
 argument checks do the reporting, under identifiers like <code>argument.type</code>.</p>
