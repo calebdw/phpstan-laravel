@@ -197,6 +197,11 @@ sortBy('emaiil');  // Property 'emaiil' does not exist in App\User model.
 on Eloquent builders and relations, allowing selections such as `users.*`.
 Other column names are still checked, even alongside `'*'`.
 
+A JSON path such as `meta->notifications->email` is checked by its column,
+`meta`. The keys after it are not checked, and neither is whether the method
+supports a path. `where()`, `update()` and `fill()` do, but `value()` on an
+Eloquent builder returns null for one.
+
 It is a type rather than a rule, which is why it has no `laravel.` identifier:
 the option activates [`model-property`](custom-types.md), and PHPStan's ordinary
 argument checks do the reporting, under identifiers like `argument.type`.

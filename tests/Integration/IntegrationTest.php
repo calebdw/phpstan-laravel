@@ -363,6 +363,18 @@ class IntegrationTest extends PHPStanTestCase
             true,
         ];
 
+        yield 'model-property-json-paths' => [
+            __DIR__ . '/data/model-property-json-paths.php',
+            [
+                24 => ['Parameter #1 $column of method Illuminate\Database\Eloquent\Builder<App\User>::where() expects array<int|model property of App\User, mixed>|(Closure(Illuminate\Database\Query\Builder): mixed)|Illuminate\Contracts\Database\Query\Expression|model property of App\User, \'missing-…\' given.'],
+                25 => ['Parameter #1 $column of method Illuminate\Database\Eloquent\Builder<App\User>::where() expects array<int|model property of App\User, mixed>|(Closure(Illuminate\Database\Query\Builder): mixed)|Illuminate\Contracts\Database\Query\Expression|model property of App\User, \'users.missing-…\' given.'],
+                26 => ['Parameter #1 $column of method Illuminate\Database\Eloquent\Builder<App\User>::where() expects array<int|model property of App\User, mixed>|(Closure(Illuminate\Database\Query\Builder): mixed)|Illuminate\Contracts\Database\Query\Expression|model property of App\User, \'missing_table.meta-…\' given.'],
+                27 => ['Parameter #1 $attributes of method Illuminate\Database\Eloquent\Model::fill() expects array<model property of App\User, mixed>, array<string, true> given.'],
+                34 => ['Parameter #1 $column of method Illuminate\Database\Eloquent\Builder<App\Account|App\User>::where() expects array<int|model property of App\Account|App\User, mixed>|(Closure(Illuminate\Database\Query\Builder): mixed)|Illuminate\Contracts\Database\Query\Expression|model property of App\Account|App\User, \'missing->key\' given.'],
+            ],
+            true,
+        ];
+
         yield 'model-property-attribute-methods' => [
             __DIR__ . '/data/model-property-attribute-methods.php',
             [
