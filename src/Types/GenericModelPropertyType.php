@@ -85,6 +85,8 @@ final class GenericModelPropertyType extends StringType
                 $givenString = explode(' as ', $givenString)[0];
             }
 
+            $givenString = Str::before($givenString, '->');
+
             if (str_contains($givenString, '.')) {
                 $tableName    = Str::beforeLast($givenString, '.');
                 $propertyName = Str::afterLast($givenString, '.');
@@ -148,7 +150,7 @@ final class GenericModelPropertyType extends StringType
                 return IsSuperTypeOfResult::createMaybe();
             }
 
-            if (! $this->getGenericType()->hasInstanceProperty($constantStrings[0]->getValue())->yes()) {
+            if (! $this->getGenericType()->hasInstanceProperty(Str::before($constantStrings[0]->getValue(), '->'))->yes()) {
                 return IsSuperTypeOfResult::createNo();
             }
 

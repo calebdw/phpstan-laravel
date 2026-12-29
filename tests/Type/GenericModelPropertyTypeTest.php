@@ -57,7 +57,11 @@ class GenericModelPropertyTypeTest extends PHPStanTestCase
         yield 'unknown constants' => ["'company_id'|'another_column'", true, 'Maybe'];
         yield 'alias' => ["'company_id as company'", true, 'Maybe'];
         yield 'known qualified column' => ["'users.name'", true, 'Maybe'];
+        yield 'json path' => ["'company->name'", true, 'Maybe'];
+        yield 'json path with a dot in a key' => ["'company->first.name'", true, 'Maybe'];
+        yield 'known qualified json path' => ["'users.meta->first.name'", true, 'Maybe'];
         yield 'unknown qualified column' => ["'users.missing_column'", false, 'Maybe'];
+        yield 'unknown qualified json path' => ["'users.missing_column->name'", false, 'Maybe'];
         yield 'unknown table' => ["'missing_table.name'", false, 'Maybe'];
         yield 'arbitrary string' => ['string', true, 'Maybe'];
         yield 'integer' => ['int', false, 'No'];
@@ -94,6 +98,10 @@ class GenericModelPropertyTypeTest extends PHPStanTestCase
         yield 'invalid constant' => ["'foo'", false, 'No'];
         yield 'valid constant union' => ["'name'|'email'", true, 'Yes'];
         yield 'partly invalid constant union' => ["'name'|'foo'", false, 'Maybe'];
+        yield 'json path' => ["'meta->notifications->email'", true, 'Yes'];
+        yield 'aliased json path' => ["'meta->notifications as notifications'", true, 'Yes'];
+        yield 'json path with an unknown column' => ["'foo->notifications'", false, 'No'];
+        yield 'partly invalid json path union' => ["'meta->notifications'|'foo->notifications'", false, 'Maybe'];
         yield 'integer' => ['int', false, 'No'];
         yield 'nullable string' => ['string|null', false, 'Maybe'];
     }
