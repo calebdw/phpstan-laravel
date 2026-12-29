@@ -41,6 +41,8 @@ function undeclared(Validator $validator, ValidatorContract $contract, FormReque
     $lazy->split(2);
     File::defaults();
     User::query()->findSole(1);
+    \Illuminate\Support\Facades\Cache::lock('key')->block(5);
+    \Illuminate\Support\Facades\Cache::lock('key')->block(5, fn () => $validator->validated());
 }
 
 /** @throws \Illuminate\Validation\ValidationException */
@@ -54,5 +56,10 @@ function caught(Validator $validator): void
     try {
         $validator->validated();
     } catch (\Illuminate\Validation\ValidationException) {
+    }
+
+    try {
+        \Illuminate\Support\Facades\Cache::lock('key')->block(5, fn () => $validator->validated());
+    } catch (\Illuminate\Contracts\Cache\LockTimeoutException | \Illuminate\Validation\ValidationException) {
     }
 }

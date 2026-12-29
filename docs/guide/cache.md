@@ -31,6 +31,21 @@ function load(Closure $callback): void
 
 `rememberWithWarmth()` is `array{TCacheValue, bool}`.
 
+## Locks
+
+`get()` and `block()` on a lock return what the callback returns. `get()` adds
+`false`, because it does not wait for a lock that is already taken:
+
+```php
+Cache::lock('import', 30)->get(fn () => User::findOrFail($id));      // App\User|false
+Cache::lock('import', 30)->block(5, fn () => User::findOrFail($id)); // App\User
+Cache::lock('import', 30)->get();                                    // bool
+Cache::lock('import', 30)->block(5);                                 // true
+```
+
+Both methods call the callback immediately, so an exception that it throws can
+be caught around the call.
+
 ## Limitations
 
 - `flexible()` lives on the concrete repository, not the contract; calls

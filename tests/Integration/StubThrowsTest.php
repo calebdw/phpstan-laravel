@@ -31,6 +31,9 @@ final class StubThrowsTest extends PHPStanTestCase
             ...array_map(static fn ($l) => $missing($l, 'InvalidArgumentException'), range(38, 42)),
             $missing(43, 'Illuminate\\Database\\Eloquent\\ModelNotFoundException<TModel of Illuminate\\Database\\Eloquent\\Model>'),
             $missing(43, 'Illuminate\\Database\\MultipleRecordsFoundException'),
+            $missing(44, 'Illuminate\\Contracts\\Cache\\LockTimeoutException'),
+            $missing(45, 'Illuminate\\Contracts\\Cache\\LockTimeoutException'),
+            $missing(45, 'Illuminate\\Validation\\ValidationException'),
         ], array_map(static fn ($e) => $e->getLine() . ': ' . $e->getMessage(), $errors));
     }
 
