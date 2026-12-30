@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
+      - 'overrides/**'
       - 'zensical.toml'
       - 'pyproject.toml'
       - 'uv.lock'
