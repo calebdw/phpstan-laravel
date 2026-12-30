@@ -192,6 +192,21 @@ $user->through('mechanic');
 and `when()` / `unless()` on a relation keep the relation's type instead of
 widening to the base class.
 
+**`when()` and `unless()` keep the object in the type.** The callback may not
+run, so the object itself is always a possible result:
+
+```php
+User::query()->when($condition, fn ($query) => $query->count());
+// Builder<App\User>|int<0, max>
+
+User::when($condition, function ($query): void {
+    // ...
+});
+// Builder<App\User>
+```
+
+A callback that returns nothing or `null` gives only the object.
+
 **Eager-load arrays are typed per key.** Each closure in a builder `with()`
 array receives the relation its key names, so a narrowed parameter is checked
 against it:

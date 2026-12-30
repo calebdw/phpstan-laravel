@@ -15,6 +15,7 @@ use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
@@ -85,6 +86,10 @@ final class EloquentBuilderExtension implements DynamicMethodReturnTypeExtension
 
         if (! in_array(Collection::class, $returnType->getReferencedClasses(), true)) {
             return null;
+        }
+
+        if (! (new ObjectType(Collection::class))->isSuperTypeOf($returnType)->yes()) {
+            return $this->collectionHelper->replaceCollectionsInType($returnType);
         }
 
         return TypeCombinator::union(
