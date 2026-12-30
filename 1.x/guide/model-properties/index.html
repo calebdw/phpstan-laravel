@@ -66,6 +66,30 @@
 
     
     
+  
+    
+    
+    
+    
+    
+    
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="phpstan-laravel">
+    <meta property="og:title" content="Model properties - phpstan-laravel">
+    <meta property="og:description" content="A PHPStan extension for analysis of Laravel applications and packages.">
+    <meta property="og:url" content="https://phpstan-laravel.dev/1.x/guide/model-properties/">
+    <meta property="og:image" content="https://phpstan-laravel.dev/1.x/assets/social-preview.webp">
+    <meta property="og:image:type" content="image/webp">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="phpstan-laravel">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Model properties - phpstan-laravel">
+    <meta name="twitter:description" content="A PHPStan extension for analysis of Laravel applications and packages.">
+    <meta name="twitter:image" content="https://phpstan-laravel.dev/1.x/assets/social-preview.webp">
+    <meta name="twitter:image:alt" content="phpstan-laravel">
+  
+
   </head>
   
   
@@ -1687,6 +1711,37 @@ and relationships:</p>
 <p>Unions of known keys and model types combine their results. Unknown keys,
 including a union containing an unknown key, remain <code>mixed</code>. Custom
 <code>getAttribute()</code> overrides keep their declared return types.</p>
+<p><code>getOriginal()</code> with a constant string key also runs the original value through
+casts and accessors, so it uses the same type. <code>getRawOriginal()</code> returns the
+original value as it is. After a fetch that is the column value, so it uses the
+column type from the schema, without casts or accessors:</p>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">getOriginal</span><span class="p">(</span><span class="s1">'created_at'</span><span class="p">);</span>    <span class="c1">// Illuminate\Support\Carbon|null</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">getRawOriginal</span><span class="p">(</span><span class="s1">'created_at'</span><span class="p">);</span> <span class="c1">// string|null</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">getOriginal</span><span class="p">(</span><span class="s1">'meta'</span><span class="p">);</span>          <span class="c1">// array</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">getRawOriginal</span><span class="p">(</span><span class="s1">'meta'</span><span class="p">);</span>       <span class="c1">// string</span>
+</span></code></pre></div>
+<p>A save copies the attributes into the original values, so after a save they
+hold what was assigned. A date, JSON, encrypted, hashed or enum cast converts an
+assigned value before it is stored, so the column type holds there. A class cast
+stores what its <code>set()</code> returns, so <code>getRawOriginal()</code> adds the declared return
+type of <code>set()</code> to the column type, and remains <code>mixed</code> when <code>set()</code> declares no
+type or can return an array. The supported framework <code>As*</code> casts add
+<code>string|null</code>, since their setters encode values rather than necessarily
+preserving the database column type. A primitive cast such as <code>int</code> or <code>boolean</code>, a
+<code>timestamp</code> cast, a custom date format and a set mutator store the value as it
+was assigned, so <code>getRawOriginal()</code> remains <code>mixed</code> for those columns. This includes an
+incrementing key, which Laravel casts to <code>int</code>.</p>
+<p>A default argument is added to the type: the original values miss a column
+that was not selected, and a new model holds only its default attributes.
+<code>getRawOriginal()</code> returns the default as it is. <code>getOriginal()</code> runs the
+default through the cast or accessor of the key. Scalar casts contribute their
+converted default type, while accessors keep their declared readable type.
+More complex casts remain <code>mixed</code> when the transformed default cannot be
+inferred safely: for example, an <code>array</code> cast decodes the default <code>'123'</code>
+to the integer <code>123</code>, not an array.
+Relationships, unknown keys and, for <code>getRawOriginal()</code>, columns that are not in
+the schema remain <code>mixed</code>. Without a key, both methods remain
+<code>array&lt;string, mixed&gt;</code>.</p>
 <p><code>getAttributes()</code> remains <code>array&lt;string, mixed&gt;</code>: it returns the current raw
 storage, not the values produced by getters. Primitive casts do not necessarily
 convert assigned values before storage, so even a known integer column can
@@ -1746,8 +1801,8 @@ checks property <em>names</em> passed to methods, catching typos in things like
 <p>Migration callbacks can be closures or arrow functions, including nested
 <code>$table-&gt;after()</code> callbacks. Literal <code>CREATE TABLE</code> SQL passed to
 <code>DB::statement()</code> or <code>DB::unprepared()</code> is also scanned:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">DB</span><span class="o">::</span><span class="na">statement</span><span class="p">(</span><span class="s1">'CREATE TABLE labels (id BIGINT NOT NULL, name VARCHAR(80));'</span><span class="p">);</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nx">DB</span><span class="o">::</span><span class="na">connection</span><span class="p">(</span><span class="s1">'reporting'</span><span class="p">)</span><span class="o">-&gt;</span><span class="na">unprepared</span><span class="p">(</span><span class="s1">'CREATE TABLE totals (amount DECIMAL(10, 2));'</span><span class="p">);</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nx">DB</span><span class="o">::</span><span class="na">statement</span><span class="p">(</span><span class="s1">'CREATE TABLE labels (id BIGINT NOT NULL, name VARCHAR(80));'</span><span class="p">);</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nx">DB</span><span class="o">::</span><span class="na">connection</span><span class="p">(</span><span class="s1">'reporting'</span><span class="p">)</span><span class="o">-&gt;</span><span class="na">unprepared</span><span class="p">(</span><span class="s1">'CREATE TABLE totals (amount DECIMAL(10, 2));'</span><span class="p">);</span>
 </span></code></pre></div>
 <p>SQL tables stay on their migration or explicitly selected connection. The
 configured <a href="../../reference/configuration/#sqlparser"><code>sqlParser</code></a> driver is
@@ -1759,30 +1814,34 @@ parser is installed are skipped rather than failing analysis.</p>
 <p>Resolving the columns tells you the <em>type</em> of <code>$user-&gt;email</code>. Turning on
 <code>modelPropertyType</code> also checks the column <em>names</em> you pass to methods, so a
 typo is caught where it is written:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>parameters:
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    laravel:
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>        modelPropertyType: true
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>parameters:
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    laravel:
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>        modelPropertyType: true
 </span></code></pre></div>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">User</span><span class="o">::</span><span class="na">create</span><span class="p">([</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="s1">'name'</span> <span class="o">=&gt;</span> <span class="s1">'John Doe'</span><span class="p">,</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="s1">'emaiil'</span> <span class="o">=&gt;</span> <span class="s1">'john@example.test'</span><span class="p">,</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="p">]);</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1">// Property 'emaiil' does not exist in App\User model.</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">User</span><span class="o">::</span><span class="na">create</span><span class="p">([</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="s1">'name'</span> <span class="o">=&gt;</span> <span class="s1">'John Doe'</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s1">'emaiil'</span> <span class="o">=&gt;</span> <span class="s1">'john@example.test'</span><span class="p">,</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">]);</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1">// Property 'emaiil' does not exist in App\User model.</span>
 </span></code></pre></div>
 <p>Laravel's own methods that expect a column are annotated for you, so this
 applies across the query builder, relations and mass assignment without any
 work. You can annotate your own the same way:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="sd">/** @param model-property&lt;\App\User&gt; $column */</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">function</span> <span class="nf">sortBy</span><span class="p">(</span><span class="nx">string</span> <span class="nv">$column</span><span class="p">)</span><span class="o">:</span> <span class="nx">void</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="p">{</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="c1">// ...</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nx">sortBy</span><span class="p">(</span><span class="s1">'emaiil'</span><span class="p">);</span>  <span class="c1">// Property 'emaiil' does not exist in App\User model.</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="sd">/** @param model-property&lt;\App\User&gt; $column */</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">function</span> <span class="nf">sortBy</span><span class="p">(</span><span class="nx">string</span> <span class="nv">$column</span><span class="p">)</span><span class="o">:</span> <span class="nx">void</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">{</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="c1">// ...</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">}</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nx">sortBy</span><span class="p">(</span><span class="s1">'emaiil'</span><span class="p">);</span>  <span class="c1">// Property 'emaiil' does not exist in App\User model.</span>
 </span></code></pre></div>
 <p><code>qualifyColumn('*')</code> and <code>qualifyColumns(['id', '*'])</code> accept the wildcard
 on Eloquent builders and relations, allowing selections such as <code>users.*</code>.
 Other column names are still checked, even alongside <code>'*'</code>.</p>
+<p>A JSON path such as <code>meta-&gt;notifications-&gt;email</code> is checked by its column,
+<code>meta</code>. The keys after it are not checked, and neither is whether the method
+supports a path. <code>where()</code>, <code>update()</code> and <code>fill()</code> do, but <code>value()</code> on an
+Eloquent builder returns null for one.</p>
 <p>It is a type rather than a rule, which is why it has no <code>laravel.</code> identifier:
 the option activates <a href="../custom-types/"><code>model-property</code></a>, and PHPStan's ordinary
 argument checks do the reporting, under identifiers like <code>argument.type</code>.</p>
@@ -1797,23 +1856,23 @@ right places, before turning it on.</p>
 <p><code>only</code> builds a shape out of the attributes you name, resolved exactly the way
 <code>$user-&gt;email</code> is. Columns, casts, both accessor styles and <code>@property</code>
 annotations all carry their types through it:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'email'</span><span class="p">);</span>                   <span class="c1">// array{name: string, email: string}</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'blocked'</span><span class="p">]);</span>                       <span class="c1">// array{blocked: bool}</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'only_available_with_accessor'</span><span class="p">]);</span>  <span class="c1">// array{only_available_with_accessor: string}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'email'</span><span class="p">);</span>                   <span class="c1">// array{name: string, email: string}</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'blocked'</span><span class="p">]);</span>                       <span class="c1">// array{blocked: bool}</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'only_available_with_accessor'</span><span class="p">]);</span>  <span class="c1">// array{only_available_with_accessor: string}</span>
 </span></code></pre></div>
 <p>An attribute the model does not have comes back as null rather than being
 dropped, which is what <code>getAttribute()</code> does at runtime:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'nope'</span><span class="p">]);</span>  <span class="c1">// array{name: string, nope: null}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'nope'</span><span class="p">]);</span>  <span class="c1">// array{name: string, nope: null}</span>
 </span></code></pre></div>
 <p>A key that is not known while analysing leaves no shape to build, so the result
 widens:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'name'</span><span class="p">,</span> <span class="nv">$key</span><span class="p">]);</span>  <span class="c1">// array&lt;string, mixed&gt;</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'name'</span><span class="p">,</span> <span class="nv">$key</span><span class="p">]);</span>  <span class="c1">// array&lt;string, mixed&gt;</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">No dot notation</p>
 <p><code>getAttribute()</code> does not split on dots, so a dotted key is looked up whole
 and misses:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'meta.a'</span><span class="p">]);</span>  <span class="c1">// array{'meta.a': null}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">$user</span><span class="o">-&gt;</span><span class="na">only</span><span class="p">([</span><span class="s1">'meta.a'</span><span class="p">]);</span>  <span class="c1">// array{'meta.a': null}</span>
 </span></code></pre></div>
 <p>That is what the framework returns at runtime.
 <a href="../collections/#only"><code>Arr::only</code></a> has the same limitation, for its own
@@ -1824,8 +1883,8 @@ reasons.</p>
 appends, minus <code>$hidden</code> and respecting <code>$visible</code>. Dates, enums, Arrayables,
 and class-cast <code>serialize()</code> hooks are applied. Extra keys from partial
 selects, aggregates, and loaded relations stay available as <code>string</code> → <code>mixed</code>.</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">$post</span><span class="o">-&gt;</span><span class="na">toArray</span><span class="p">();</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1">// array{id?: int, title?: string, published_at?: string|null, ...&lt;string, mixed&gt;}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nv">$post</span><span class="o">-&gt;</span><span class="na">toArray</span><span class="p">();</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="c1">// array{id?: int, title?: string, published_at?: string|null, ...&lt;string, mixed&gt;}</span>
 </span></code></pre></div>
 <p>A model that overrides <code>toArray</code>, <code>attributesToArray</code>, <code>getAppends</code>,
 <code>getHidden</code>, or <code>getVisible</code> is left as <code>array&lt;string, mixed&gt;</code>.</p>
@@ -1834,28 +1893,28 @@ selects, aggregates, and loaded relations stay available as <code>string</code> 
 <code>protected</code> method annotated with the <code>Attribute</code> generic types: the first is
 the getter's return type, the second the setter's argument type.</p>
 <h4 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h4>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="o">&lt;?</span><span class="nx">php</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="sd">/** @return Attribute&lt;string[], string[]&gt; */</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="k">protected</span> <span class="k">function</span> <span class="nf">scopes</span><span class="p">()</span><span class="o">:</span> <span class="nx">Attribute</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="p">{</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="k">return</span> <span class="nx">Attribute</span><span class="o">::</span><span class="na">make</span><span class="p">(</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>        <span class="nx">get</span><span class="o">:</span> <span class="nx">fn</span> <span class="p">(</span><span class="o">?</span><span class="nx">string</span> <span class="nv">$value</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nb">is_null</span><span class="p">(</span><span class="nv">$value</span><span class="p">)</span> <span class="o">?</span> <span class="p">[]</span> <span class="o">:</span> <span class="nb">explode</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="nv">$value</span><span class="p">),</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>        <span class="nx">set</span><span class="o">:</span> <span class="k">function</span><span class="p">(</span><span class="k">array</span> <span class="nv">$value</span><span class="p">)</span> <span class="p">{</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>            <span class="nv">$set</span> <span class="o">=</span> <span class="nb">array_unique</span><span class="p">(</span><span class="nv">$value</span><span class="p">);</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>            <span class="nb">sort</span><span class="p">(</span><span class="nv">$set</span><span class="p">);</span>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>            <span class="k">return</span> <span class="p">[</span><span class="s1">'scopes'</span> <span class="o">=&gt;</span> <span class="nb">implode</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="nv">$set</span><span class="p">)];</span>
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>        <span class="p">}</span>
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>    <span class="p">);</span>
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="p">}</span>
-</span></code></pre></div>
 <div class="language-php highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="o">&lt;?</span><span class="nx">php</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="sd">/** @return Attribute&lt;bool, never&gt; */</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="k">protected</span> <span class="k">function</span> <span class="nf">isTrue</span><span class="p">()</span><span class="o">:</span> <span class="nx">Attribute</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="sd">/** @return Attribute&lt;string[], string[]&gt; */</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="k">protected</span> <span class="k">function</span> <span class="nf">scopes</span><span class="p">()</span><span class="o">:</span> <span class="nx">Attribute</span>
 </span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="p">{</span>
 </span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="k">return</span> <span class="nx">Attribute</span><span class="o">::</span><span class="na">make</span><span class="p">(</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        <span class="nx">get</span><span class="o">:</span> <span class="nx">fn</span> <span class="p">(</span><span class="o">?</span><span class="nx">string</span> <span class="nv">$value</span><span class="p">)</span><span class="o">:</span> <span class="nx">bool</span> <span class="o">=&gt;</span> <span class="nv">$value</span> <span class="o">===</span> <span class="k">null</span><span class="p">,</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="p">);</span>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="p">}</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        <span class="nx">get</span><span class="o">:</span> <span class="nx">fn</span> <span class="p">(</span><span class="o">?</span><span class="nx">string</span> <span class="nv">$value</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nb">is_null</span><span class="p">(</span><span class="nv">$value</span><span class="p">)</span> <span class="o">?</span> <span class="p">[]</span> <span class="o">:</span> <span class="nb">explode</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="nv">$value</span><span class="p">),</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>        <span class="nx">set</span><span class="o">:</span> <span class="k">function</span><span class="p">(</span><span class="k">array</span> <span class="nv">$value</span><span class="p">)</span> <span class="p">{</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>            <span class="nv">$set</span> <span class="o">=</span> <span class="nb">array_unique</span><span class="p">(</span><span class="nv">$value</span><span class="p">);</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>            <span class="nb">sort</span><span class="p">(</span><span class="nv">$set</span><span class="p">);</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>            <span class="k">return</span> <span class="p">[</span><span class="s1">'scopes'</span> <span class="o">=&gt;</span> <span class="nb">implode</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="nv">$set</span><span class="p">)];</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>        <span class="p">}</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>    <span class="p">);</span>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="p">}</span>
+</span></code></pre></div>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="o">&lt;?</span><span class="nx">php</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="sd">/** @return Attribute&lt;bool, never&gt; */</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="k">protected</span> <span class="k">function</span> <span class="nf">isTrue</span><span class="p">()</span><span class="o">:</span> <span class="nx">Attribute</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="p">{</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="k">return</span> <span class="nx">Attribute</span><span class="o">::</span><span class="na">make</span><span class="p">(</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>        <span class="nx">get</span><span class="o">:</span> <span class="nx">fn</span> <span class="p">(</span><span class="o">?</span><span class="nx">string</span> <span class="nv">$value</span><span class="p">)</span><span class="o">:</span> <span class="nx">bool</span> <span class="o">=&gt;</span> <span class="nv">$value</span> <span class="o">===</span> <span class="k">null</span><span class="p">,</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="p">);</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>Attribute::get()</code> leaves <code>TSet</code> as <code>never</code>, and <code>Attribute::set()</code> leaves
 <code>TGet</code> as <code>never</code>. That describes the hooks, not the model property. A
@@ -1866,11 +1925,11 @@ side.</p>
 <p>The older <code>getFooAttribute()</code> style is supported as well, and its return type is
 used directly. It is still found when a method of the same camel case name
 exists alongside it:</p>
-<div class="language-php highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="o">&lt;?</span><span class="nx">php</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">getFullNameAttribute</span><span class="p">()</span><span class="o">:</span> <span class="nx">string</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="p">{</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>    <span class="k">return</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">first_name</span> <span class="o">.</span> <span class="s1">' '</span> <span class="o">.</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">last_name</span><span class="p">;</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="p">}</span>
+<div class="language-php highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="o">&lt;?</span><span class="nx">php</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="k">public</span> <span class="k">function</span> <span class="nf">getFullNameAttribute</span><span class="p">()</span><span class="o">:</span> <span class="nx">string</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="p">{</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="k">return</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">first_name</span> <span class="o">.</span> <span class="s1">' '</span> <span class="o">.</span> <span class="nv">$this</span><span class="o">-&gt;</span><span class="na">last_name</span><span class="p">;</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="p">}</span>
 </span></code></pre></div>
 
 
