@@ -56,8 +56,7 @@ final class CollectionFilterRejectDynamicReturnTypeExtension implements DynamicM
             return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
         }
 
-        $calledOnType = TypeCombinator::removeNull($calledOnType);
-        $classes      = $calledOnType->getObjectClassReflections();
+        $classes = $calledOnType->getObjectClassReflections();
 
         if ($classes === []) {
             return null;

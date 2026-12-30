@@ -32,3 +32,14 @@ function test(
     $innerUnion->toArray();
     $outerUnion->toArray();
 }
+
+abstract class Holder
+{
+    /** @var Collection<int, int> */
+    public Collection $ints;
+}
+
+function nullsafe(?Holder $holder): void
+{
+    $holder?->ints->all();
+}

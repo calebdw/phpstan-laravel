@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\StaticMethods;
 
 use CalebDW\PhpstanLaravel\Support\BuilderHelper;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Types\BuilderOfType;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -33,6 +34,7 @@ final class ModelDynamicStaticMethodReturnTypeExtension implements DynamicStatic
 {
     public function __construct(
         private BuilderHelper $builderHelper,
+        private CallHelper $callHelper,
         private CollectionHelper $collectionHelper,
         private ReflectionProvider $reflectionProvider,
     ) {
@@ -156,7 +158,7 @@ final class ModelDynamicStaticMethodReturnTypeExtension implements DynamicStatic
     private function writtenType(StaticCall $methodCall, Scope $scope): Type
     {
         if (! $methodCall->class instanceof Name) {
-            return $scope->getType($methodCall->class)->getObjectTypeOrClassStringObjectType();
+            return $this->callHelper->receiverType($methodCall, $scope);
         }
 
         $classReflection = $scope->getClassReflection();

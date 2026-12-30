@@ -10,10 +10,11 @@ use Illuminate\Support\Stringable;
 
 use function PHPStan\Testing\assertType;
 
-function test(Request $request, User $user, Stringable $string): void
+function test(Request $request, User $user, Stringable $string, ?User $nullable): void
 {
     assertType('App\CustomCarbon|null', $request->date('starts_at'));
     assertType('App\CustomCarbon', $user->freshTimestamp());
+    assertType('App\CustomCarbon|null', $nullable?->replicate()->freshTimestamp());
     assertType('App\CustomCarbon', $string->toDate());
     assertType('App\CustomCarbon', now());
     assertType('App\CustomCarbon', today());

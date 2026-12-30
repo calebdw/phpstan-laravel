@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\DateHelper;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,7 @@ final class DateFacadeMethodExtension implements DynamicMethodReturnTypeExtensio
 
     /** @param class-string $class */
     public function __construct(
+        private CallHelper $callHelper,
         private string $class,
         private DateHelper $dateHelper,
     ) {
@@ -70,7 +72,7 @@ final class DateFacadeMethodExtension implements DynamicMethodReturnTypeExtensio
         $types     = [];
         $supported = false;
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $receiver) {
             if (! $receiver->hasMethod($methodReflection->getName())->yes()) {
                 return null;
             }

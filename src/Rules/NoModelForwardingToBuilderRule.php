@@ -18,7 +18,6 @@ use PHPStan\DependencyInjection\Conditional;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
-use PHPStan\Type\TypeCombinator;
 
 use function sprintf;
 
@@ -44,7 +43,7 @@ final class NoModelForwardingToBuilderRule implements Rule
 
         $calledMethods = $this->callHelper->callNames($node, $scope);
 
-        $calledOnType = TypeCombinator::removeNull($scope->getType($node->var));
+        $calledOnType = $this->callHelper->receiverType($node, $scope);
 
         foreach ($calledOnType->getObjectClassReflections() as $classReflection) {
             if (! $classReflection->is(Model::class)) {

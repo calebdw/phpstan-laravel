@@ -45,6 +45,7 @@ class UndefinedConfigNameRuleTest extends RuleTestCase
             ['Disk [avatars] does not have a configured driver.', 126],
             ['Broadcast connection [missing] is not defined.', 130],
             ['The [missing] queue connection has not been configured.', 130],
+            ['Disk [avatars] does not have a configured driver.', 140],
         ]);
     }
 

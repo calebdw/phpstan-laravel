@@ -100,7 +100,7 @@ class NoMissingTranslationsRuleTest extends RuleTestCase
             ['Translation "lang.with.a.hex.char" has not been found.', 76],
         ];
 
-        $this->analyse([__DIR__ . '/data/Translation.php'], [
+        $this->analyse([__DIR__ . '/data/Translation.php', __DIR__ . '/data/nullsafe-translation.php'], [
             ...$errorsFromBladeFile,
             [
                 'Translation "messages.test" has not been found.',
@@ -141,6 +141,10 @@ class NoMissingTranslationsRuleTest extends RuleTestCase
             [
                 'Translation "messages.ternary_b" has not been found.',
                 41,
+            ],
+            [
+                'Translation "messages.test" has not been found.',
+                16,
             ],
         ]);
     }

@@ -59,6 +59,13 @@ class UnusedViewsRuleTest extends RuleTestCase
         ]);
     }
 
+    public function testUsedInNullsafeChain(): void
+    {
+        $this->analyse([__DIR__ . '/data/FooController.php', __DIR__ . '/data/nullsafe-view.php'], [
+            ['This view is not used in the project.', 00],
+        ]);
+    }
+
     public function testTracksViewDirectories(): void
     {
         $tracked = [];

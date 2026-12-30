@@ -56,7 +56,7 @@ final class UndefinedCommandInputRule implements Rule
 
         $errors = [];
 
-        foreach ($scope->getType($node->var)->getObjectClassReflections() as $classReflection) {
+        foreach ($this->callHelper->receiverType($node, $scope)->getObjectClassReflections() as $classReflection) {
             foreach ($this->consoleApplicationResolver->findCommands($classReflection) as $name => $command) {
                 $command->mergeApplicationDefinition(); // @phpstan-ignore method.internal (acceptable)
                 $definition = $command->getDefinition();

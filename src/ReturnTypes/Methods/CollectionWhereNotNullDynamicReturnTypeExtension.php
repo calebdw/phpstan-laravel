@@ -44,14 +44,8 @@ final class CollectionWhereNotNullDynamicReturnTypeExtension implements DynamicM
     {
         $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
 
-        if ($calledOnType === null) {
+        if ($calledOnType === null || $calledOnType->getObjectClassNames() === []) {
             return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
-        }
-
-        $calledOnType = TypeCombinator::removeNull($calledOnType);
-
-        if ($calledOnType->getObjectClassNames() === []) {
-            return null;
         }
 
         $keyType   = $methodReflection->getDeclaringClass()->getActiveTemplateTypeMap()->getType('TKey');

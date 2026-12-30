@@ -41,7 +41,7 @@ final class ModelToResourceExtension implements DynamicMethodReturnTypeExtension
         $argumentType = $argument === null ? null : $scope->getType($argument->value);
         $results      = [];
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $model) {
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $model) {
             $classes = $model->getObjectClassReflections();
 
             if ($classes === []) {

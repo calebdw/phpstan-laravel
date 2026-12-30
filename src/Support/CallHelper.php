@@ -123,7 +123,7 @@ final class CallHelper
      */
     public function returnTypePerReceiver(MethodCall $node, Scope $scope): Type|null
     {
-        $receivers = TypeUtils::flattenTypes(TypeCombinator::removeNull($this->receiverType($node, $scope)));
+        $receivers = TypeUtils::flattenTypes($this->receiverType($node, $scope));
 
         if (count($receivers) < 2) {
             return null;
@@ -216,7 +216,9 @@ final class CallHelper
             return TypeCombinator::removeNull($type)->getObjectTypeOrClassStringObjectType();
         }
 
-        return $scope->getType($node->var);
+        // PHPStan carries the null of a short-circuited chain in the receiver and
+        // puts it back on the result itself.
+        return TypeCombinator::removeNull($scope->getType($node->var));
     }
 
     /** @return list<Expr> */

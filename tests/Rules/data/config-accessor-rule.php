@@ -84,3 +84,15 @@ function namedArguments(Repository $config): void
     Config::string(default: 'fallback', key: 'auth.password_timeout');
     $config->integer(default: 0, key: 'auth.defaults.guard');
 }
+
+abstract class Tenant
+{
+    public Repository $config;
+}
+
+function testNullsafeChain(?Tenant $tenant, ?Repository $config): void
+{
+    $tenant?->config->integer('auth.defaults.guard');
+    $tenant?->config->string('auth.defaults.guard');
+    $config?->integer('auth.defaults.guard');
+}

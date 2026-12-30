@@ -108,3 +108,15 @@ class UnnecessaryCollectionCallsEloquent
         return User::query()->get()->contains(value: 1, operator: '=', key: 'id');
     }
 }
+
+class NullsafeCollectionCalls
+{
+    public User $user;
+
+    public function test(?self $other, ?User $user): void
+    {
+        $other?->user->accounts()->get()->count();
+        $user?->accounts()->get()->isEmpty();
+        $user?->newQuery()?->get()->first();
+    }
+}

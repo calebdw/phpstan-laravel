@@ -44,6 +44,9 @@ class NoUnnecessaryCollectionCallRuleTest extends RuleTestCase
             ['Called \'containsStrict\' on Laravel collection, but could have been retrieved as a query.', 97],
             ['Called \'sum\' on Laravel collection, but could have been retrieved as a query.', 103],
             ['Called \'contains\' on Laravel collection, but could have been retrieved as a query.', 108],
+            ['Called \'count\' on Laravel collection, but could have been retrieved as a query.', 118],
+            ['Called \'isEmpty\' on Laravel collection, but could have been retrieved as a query.', 119],
+            ['Called \'first\' on Laravel collection, but could have been retrieved as a query.', 120],
         ]);
     }
 

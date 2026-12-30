@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
 use CalebDW\PhpstanLaravel\Schema\SchemaDependencyTracker;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ModelCastHelper;
 use CalebDW\PhpstanLaravel\Support\ModelPropertyHelper;
 use CalebDW\PhpstanLaravel\Support\ReflectionHelper;
@@ -62,6 +63,7 @@ final class ModelSerializationDynamicMethodReturnTypeExtension implements Dynami
     ];
 
     public function __construct(
+        private CallHelper $callHelper,
         private ModelPropertyHelper $properties,
         private ModelCastHelper $casts,
         private ReflectionProvider $reflectionProvider,
@@ -85,7 +87,7 @@ final class ModelSerializationDynamicMethodReturnTypeExtension implements Dynami
     {
         $types = [];
 
-        foreach ($scope->getType($methodCall->var)->getObjectClassReflections() as $class) {
+        foreach ($this->callHelper->receiverType($methodCall, $scope)->getObjectClassReflections() as $class) {
             if (! $class->is(Model::class) || $class->isAbstract() || $class->getName() === Model::class) {
                 continue;
             }

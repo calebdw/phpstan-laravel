@@ -42,7 +42,7 @@ final class ToResourceCollectionExtension implements DynamicMethodReturnTypeExte
         $argumentType = $argument === null ? null : $scope->getType($argument->value);
         $results      = [];
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $input) {
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $input) {
             $classes = $input->getObjectClassReflections();
 
             if ($classes === []) {

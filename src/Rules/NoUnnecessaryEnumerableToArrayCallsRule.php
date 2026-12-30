@@ -53,7 +53,7 @@ final class NoUnnecessaryEnumerableToArrayCallsRule implements Rule
             return [];
         }
 
-        $calledOnType = $scope->getType($node->var);
+        $calledOnType = $this->callHelper->receiverType($node, $scope);
 
         if (! $this->typeHelper->isCalledOn($calledOnType, Enumerable::class)) {
             return [];

@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
@@ -87,7 +88,7 @@ final class AuthHelper
     {
         $var = $methodCall->var;
 
-        if (! $var instanceof StaticCall && ! $var instanceof MethodCall && ! $var instanceof FuncCall) {
+        if (! $var instanceof StaticCall && ! $var instanceof MethodCall && ! $var instanceof NullsafeMethodCall && ! $var instanceof FuncCall) {
             return null;
         }
 

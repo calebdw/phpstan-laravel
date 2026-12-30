@@ -81,6 +81,7 @@ final class BuilderHelper
         private bool $checkProperties,
         private MacroMethodsClassReflectionExtension $macroMethodsClassReflectionExtension,
         private ReflectionHelper $reflectionHelper,
+        private CallHelper $callHelper,
     ) {
     }
 
@@ -506,7 +507,7 @@ final class BuilderHelper
             return null;
         }
 
-        $modelType = $scope->getType($methodCall->class)->getObjectTypeOrClassStringObjectType();
+        $modelType = $this->callHelper->receiverType($methodCall, $scope);
 
         if (! TypeUtils::containsTemplateType($modelType)) {
             return null;

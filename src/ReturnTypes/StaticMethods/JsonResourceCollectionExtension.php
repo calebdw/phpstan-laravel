@@ -53,7 +53,7 @@ final class JsonResourceCollectionExtension implements DynamicStaticMethodReturn
 
         if ($methodCall->class instanceof Expr) {
             return $this->resourceHelper->resolveClassArgument(
-                $scope->getType($methodCall->class),
+                TypeCombinator::removeNull($scope->getType($methodCall->class)),
                 fn ($n, $e) => $this->collectionHelper->fromResourceClass($n, $input, $e),
                 static fn () => null,
                 $fallback,

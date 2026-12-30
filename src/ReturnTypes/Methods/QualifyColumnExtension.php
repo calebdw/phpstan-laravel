@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
@@ -103,7 +104,7 @@ final class QualifyColumnExtension implements DynamicMethodReturnTypeExtension
      */
     private function hasTableMutation(Expr $receiver, Scope $scope): bool
     {
-        while ($receiver instanceof MethodCall || $receiver instanceof StaticCall) {
+        while ($receiver instanceof MethodCall || $receiver instanceof NullsafeMethodCall || $receiver instanceof StaticCall) {
             if (! $receiver->name instanceof Identifier || in_array($receiver->name->toLowerString(), self::TABLE_MUTATIONS, true)) {
                 return true;
             }

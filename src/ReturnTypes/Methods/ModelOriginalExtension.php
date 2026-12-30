@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\DynamicRelationHelper;
 use CalebDW\PhpstanLaravel\Support\ModelOriginalHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
@@ -30,6 +31,7 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
     private ObjectType $relationType;
 
     public function __construct(
+        private CallHelper $callHelper,
         private TypeHelper $typeHelper,
         private ModelOriginalHelper $modelOriginalHelper,
         private DynamicRelationHelper $dynamicRelationHelper,
@@ -73,7 +75,7 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
             }
         }
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $receiver) {
             if (! $receiver->hasMethod($name)->yes()) {
                 return null;
             }

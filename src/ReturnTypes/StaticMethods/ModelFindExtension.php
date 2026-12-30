@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\StaticMethods;
 
 use CalebDW\PhpstanLaravel\Support\BuilderHelper;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -34,7 +35,7 @@ use function in_array;
 #[AutowiredService]
 final class ModelFindExtension implements DynamicStaticMethodReturnTypeExtension
 {
-    public function __construct(private ReflectionProvider $reflectionProvider, private CollectionHelper $collectionHelper, private BuilderHelper $builderHelper)
+    public function __construct(private ReflectionProvider $reflectionProvider, private CollectionHelper $collectionHelper, private BuilderHelper $builderHelper, private CallHelper $callHelper)
     {
     }
 
@@ -74,7 +75,7 @@ final class ModelFindExtension implements DynamicStaticMethodReturnTypeExtension
         if ($class instanceof Name) {
             $modelNames = [$scope->resolveName($class)];
         } else {
-            $modelNames = $scope->getType($class)->getObjectTypeOrClassStringObjectType()->getObjectClassNames();
+            $modelNames = $this->callHelper->receiverType($methodCall, $scope)->getObjectClassNames();
 
             if ($modelNames === []) {
                 return new ErrorType();

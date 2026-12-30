@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node\Expr\MethodCall;
@@ -20,7 +21,7 @@ use PHPStan\Type\TypeUtils;
 #[AutowiredService]
 final class ModelGetAttributeExtension implements DynamicMethodReturnTypeExtension
 {
-    public function __construct(private TypeHelper $typeHelper)
+    public function __construct(private CallHelper $callHelper, private TypeHelper $typeHelper)
     {
     }
 
@@ -51,7 +52,7 @@ final class ModelGetAttributeExtension implements DynamicMethodReturnTypeExtensi
         $types = [];
         $keys  = $this->typeHelper->constantStrings($key);
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $receiver) {
             if (! $receiver->hasMethod('getAttribute')->yes()) {
                 return null;
             }
