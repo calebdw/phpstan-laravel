@@ -51,7 +51,7 @@ final class ModelGetAttributeExtension implements DynamicMethodReturnTypeExtensi
         $types = [];
         $keys  = $this->typeHelper->constantStrings($key);
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
+        foreach (TypeUtils::flattenTypes(TypeCombinator::removeNull($scope->getType($methodCall->var))) as $receiver) {
             if (! $receiver->hasMethod('getAttribute')->yes()) {
                 return null;
             }

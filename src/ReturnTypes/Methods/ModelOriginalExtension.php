@@ -73,7 +73,7 @@ final class ModelOriginalExtension implements DynamicMethodReturnTypeExtension
             }
         }
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
+        foreach (TypeUtils::flattenTypes(TypeCombinator::removeNull($scope->getType($methodCall->var))) as $receiver) {
             if (! $receiver->hasMethod($name)->yes()) {
                 return null;
             }

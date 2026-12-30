@@ -55,7 +55,7 @@ final class ModelValueExtension implements DynamicMethodReturnTypeExtension
         $types     = [];
         $supported = false;
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
+        foreach (TypeUtils::flattenTypes(TypeCombinator::removeNull($scope->getType($methodCall->var))) as $receiver) {
             if (! $receiver->hasMethod($methodReflection->getName())->yes()) {
                 return null;
             }

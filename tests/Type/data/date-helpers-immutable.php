@@ -50,6 +50,11 @@ final class Post extends Model
     }
 }
 
+function nullsafe(?User $user): void
+{
+    assertType('Carbon\CarbonImmutable|null', $user?->replicate()->freshTimestamp());
+}
+
 final class LegacyRequest extends Request
 {
     /** @return \Carbon\Carbon|null */

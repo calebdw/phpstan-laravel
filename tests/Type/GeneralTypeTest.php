@@ -152,6 +152,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-serialization.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-to-resource.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-to-resource-laravel' . (laravel_version_compare('13.0', '>=') ? '13' : '12') . '.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/nullsafe-receivers.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-scope-attribute.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-scopes.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model.php');
