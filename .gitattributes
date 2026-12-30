@@ -6,6 +6,7 @@
 /art                  export-ignore
 /.github              export-ignore
 /docs                 export-ignore
+/overrides            export-ignore
 /e2e                  export-ignore
 /tests                export-ignore
 pyproject.toml        export-ignore
