@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use function array_is_list;
 use function array_keys;
 use function array_values;
+use function count;
 
 final class CollectionListAllTest extends TestCase
 {
@@ -27,9 +28,12 @@ final class CollectionListAllTest extends TestCase
         $collection = new $class($items);
         $keys       = $collection->keys()->all();
         $values     = $collection->values()->all();
+        $plucked    = $collection->pluck('id')->all();
 
         self::assertTrue(array_is_list($keys));
         self::assertTrue(array_is_list($values));
+        self::assertTrue(array_is_list($plucked));
+        self::assertCount(count($items), $plucked);
         self::assertSame(array_keys($items), $keys);
         self::assertSame(array_values($items), $values);
     }
