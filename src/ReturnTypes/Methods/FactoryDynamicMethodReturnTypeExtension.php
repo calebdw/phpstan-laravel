@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Types\ModelFactoryType;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -12,19 +13,23 @@ use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
-use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\TypeUtils;
 
 use function in_array;
 
 #[AutowiredService]
 final class FactoryDynamicMethodReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
+    public function __construct(private CallHelper $callHelper)
+    {
+    }
+
     public function getClass(): string
     {
         return Factory::class;
@@ -37,14 +42,26 @@ final class FactoryDynamicMethodReturnTypeExtension implements DynamicMethodRetu
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType       = $scope->getType($methodCall->var);
-        $originalReturnType = ParametersAcceptorSelector::selectFromArgs($scope, $methodCall->getArgs(), $methodReflection->getVariants())->getReturnType();
+        $types = [];
 
-        if (! $calledOnType instanceof ModelFactoryType) {
-            return null;
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $factory) {
+            $type = $factory instanceof ModelFactoryType
+                ? $this->factoryType($factory, $methodReflection->getName(), $methodCall, $scope)
+                : null;
+
+            if ($type === null) {
+                return null;
+            }
+
+            $types[] = $type;
         }
 
-        if (in_array($methodReflection->getName(), ['count', 'times'], true)) {
+        return TypeCombinator::union(...$types);
+    }
+
+    private function factoryType(ModelFactoryType $factory, string $name, MethodCall $methodCall, Scope $scope): Type|null
+    {
+        if (in_array($name, ['count', 'times'], true)) {
             if ($methodCall->getArgs() === []) {
                 return new ErrorType();
             }
@@ -52,30 +69,32 @@ final class FactoryDynamicMethodReturnTypeExtension implements DynamicMethodRetu
             $argType = $scope->getType($methodCall->getArgs()[0]->value);
 
             if ($argType->isInteger()->yes()) {
-                return new ModelFactoryType($calledOnType->getClassName(), null, null, TrinaryLogic::createNo());
+                return new ModelFactoryType($factory->getClassName(), null, null, TrinaryLogic::createNo());
             }
 
             if ($argType->isNull()->yes()) {
-                return new ModelFactoryType($calledOnType->getClassName(), null, null, TrinaryLogic::createYes());
+                return new ModelFactoryType($factory->getClassName(), null, null, TrinaryLogic::createYes());
             }
 
-            return new ModelFactoryType($calledOnType->getClassName(), null, null, TrinaryLogic::createMaybe());
+            return new ModelFactoryType($factory->getClassName(), null, null, TrinaryLogic::createMaybe());
         }
 
-        if (in_array($methodReflection->getName(), ['create', 'createQuietly', 'make'], true)) {
-            if ($calledOnType->isSingleModel()->yes()) {
-                return TypeCombinator::remove($originalReturnType, new ObjectType(Collection::class));
+        $returnType = $this->callHelper->returnType($factory->getMethod($name, $scope), $methodCall, $scope);
+
+        if (in_array($name, ['create', 'createQuietly', 'make'], true)) {
+            if ($factory->isSingleModel()->yes()) {
+                return TypeCombinator::remove($returnType, new ObjectType(Collection::class));
             }
 
-            if ($calledOnType->isSingleModel()->no()) {
-                return TypeCombinator::remove($originalReturnType, new ObjectType(Model::class));
+            if ($factory->isSingleModel()->no()) {
+                return TypeCombinator::remove($returnType, new ObjectType(Model::class));
             }
         }
 
-        if (! $originalReturnType->isSuperTypeOf($calledOnType)->yes()) {
+        if (! $returnType->isSuperTypeOf($factory)->yes()) {
             return null;
         }
 
-        return $calledOnType;
+        return $factory;
     }
 }

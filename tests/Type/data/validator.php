@@ -79,3 +79,20 @@ function testFacadeAndHelper(): void
     ]);
     assertType('array{items: array{0: array{id: int|numeric-string, quantity?: int|numeric-string}, 1?: array{id?: int|numeric-string|null}}}', $indexed->validated());
 }
+
+class CustomFactory extends Factory
+{
+    /** @return array{own: 1} */
+    public function validate(array $data, array $rules, array $messages = [], array $attributes = []): array
+    {
+        return ['own' => 1];
+    }
+}
+
+/** @param Validator<array{title: string}> $validator */
+function keysAndOverrides(Validator $validator, CustomFactory $factory): void
+{
+    assertType('array{title: string}', $validator->safe(['title', 'other']));
+    assertType('array<string, mixed>', $validator->safe(['author.name']));
+    assertType('array{own: 1}', $factory->validate([], ['title' => 'required|string']));
+}

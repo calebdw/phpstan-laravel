@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Enumerable;
@@ -19,6 +20,7 @@ use PHPStan\Type\Type;
 final class EnumerableCountByExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ColumnHelper $columnHelper,
         private CollectionHelper $collectionHelper,
     ) {
@@ -34,11 +36,16 @@ final class EnumerableCountByExtension implements DynamicMethodReturnTypeExtensi
         return $methodReflection->getName() === 'countBy';
     }
 
-    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type
+    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType = $scope->getType($methodCall->var);
-        $valueType    = $calledOnType->getTemplateType(Enumerable::class, 'TValue');
-        $countByArg   = $methodCall->getArg('countBy', 0);
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $valueType  = $calledOnType->getTemplateType(Enumerable::class, 'TValue');
+        $countByArg = $methodCall->getArg('countBy', 0);
 
         // No argument counts by the values themselves, the same way groupBy()
         // with the identity callback would.

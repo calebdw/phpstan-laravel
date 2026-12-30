@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\SelectHelper;
 use Illuminate\Support\Enumerable;
@@ -20,6 +21,7 @@ use PHPStan\Type\Type;
 final class EnumerableSelectExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private SelectHelper $selectHelper,
         private CollectionHelper $collectionHelper,
     ) {
@@ -37,11 +39,16 @@ final class EnumerableSelectExtension implements DynamicMethodReturnTypeExtensio
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType = $scope->getType($methodCall->var);
-        $keysArg      = $methodCall->getArg('keys', 0);
+        $keysArg = $methodCall->getArg('keys', 0);
 
-        if ($calledOnType->getObjectClassNames() === [] || $keysArg === null) {
+        if ($keysArg === null) {
             return null;
+        }
+
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null || $calledOnType->getObjectClassNames() === []) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
         }
 
         $templateTypeMap = $methodReflection->getDeclaringClass()->getActiveTemplateTypeMap();

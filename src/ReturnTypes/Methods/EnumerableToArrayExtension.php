@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\MethodCall;
@@ -26,6 +27,10 @@ use function in_array;
 #[AutowiredService]
 final class EnumerableToArrayExtension implements DynamicMethodReturnTypeExtension
 {
+    public function __construct(private CallHelper $callHelper)
+    {
+    }
+
     public function getClass(): string
     {
         return Enumerable::class;
@@ -36,9 +41,13 @@ final class EnumerableToArrayExtension implements DynamicMethodReturnTypeExtensi
         return in_array($methodReflection->getName(), ['toArray', 'jsonSerialize'], true);
     }
 
-    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type
+    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType = $scope->getType($methodCall->var);
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
 
         return new ArrayType(
             $calledOnType->getIterableKeyType(),
@@ -65,7 +74,7 @@ final class EnumerableToArrayExtension implements DynamicMethodReturnTypeExtensi
             ));
         }
 
-        if ((new ObjectType(Enumerable::class))->isSuperTypeOf($type)->yes()) {
+        if ((new ObjectType(Enumerable::class))->isSuperTypeOf($type)->yes() && $this->callHelper->isFrameworkMethod($type, 'toArray')) {
             if ($depth <= 0) {
                 return new ArrayType($type->getIterableKeyType(), new MixedType());
             }

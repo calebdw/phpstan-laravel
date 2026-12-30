@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use CalebDW\PhpstanLaravel\Support\ValidationHelper;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,12 +14,12 @@ use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Type;
-use PHPStan\Type\TypeCombinator;
 
 #[AutowiredService]
 final class FormRequestValidatedExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ValidationHelper $validationHelper,
         private ColumnHelper $columnHelper,
     ) {
@@ -36,24 +37,18 @@ final class FormRequestValidatedExtension implements DynamicMethodReturnTypeExte
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOn = $scope->getType($methodCall->var);
-        $shapes   = [];
+        $calledOn = $this->callHelper->frameworkReceiver($methodCall, $scope);
 
-        foreach ($calledOn->getObjectClassReflections() as $class) {
-            $shape = $this->validationHelper->validatedShape($class);
-
-            if ($shape === null) {
-                continue;
-            }
-
-            $shapes[] = $shape;
+        if ($calledOn === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
         }
 
-        if ($shapes === []) {
+        $shape = $this->validationHelper->requestShape($calledOn);
+
+        if ($shape === null) {
             return null;
         }
 
-        $shape  = TypeCombinator::union(...$shapes);
         $keyArg = $methodCall->getArg('key', 0);
 
         if ($keyArg === null) {

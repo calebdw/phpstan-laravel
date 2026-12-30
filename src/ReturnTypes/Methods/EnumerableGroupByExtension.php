@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Collection;
@@ -35,6 +36,7 @@ use function count;
 final class EnumerableGroupByExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ColumnHelper $columnHelper,
         private CollectionHelper $collectionHelper,
     ) {
@@ -58,10 +60,10 @@ final class EnumerableGroupByExtension implements DynamicMethodReturnTypeExtensi
             return null;
         }
 
-        $calledOnType = $scope->getType($methodCall->var);
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
 
-        if ($calledOnType->getObjectClassNames() === []) {
-            return null;
+        if ($calledOnType === null || $calledOnType->getObjectClassNames() === []) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
         }
 
         $calledOnTypes = $calledOnType instanceof UnionType ? $calledOnType->getTypes() : [$calledOnType];

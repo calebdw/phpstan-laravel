@@ -29,3 +29,21 @@ function test(User $user): void
         $user->only([...$columns, $foo]),
     );
 }
+
+class OverridesOnly extends User
+{
+    protected $table = 'users';
+
+    /** @return array{own: 1} */
+    public function only($attributes): array
+    {
+        return ['own' => 1];
+    }
+}
+
+/** @param \Illuminate\Support\Collection<int, OverridesOnly> $models */
+function overriddenOnly(OverridesOnly $model, \Illuminate\Support\Collection $models): void
+{
+    assertType('array{own: 1}', $model->only('id'));
+    assertType('Illuminate\Support\Collection<int, array{own: 1}>', $models->map->only('id'));
+}

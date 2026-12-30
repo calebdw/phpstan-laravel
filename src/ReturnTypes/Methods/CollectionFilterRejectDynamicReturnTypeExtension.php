@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -30,7 +31,7 @@ final class CollectionFilterRejectDynamicReturnTypeExtension implements DynamicM
 {
     private const array SUPPORTED_METHOD_NAMES = ['filter', 'reject', 'where'];
 
-    public function __construct(private CollectionHelper $collectionHelper)
+    public function __construct(private CallHelper $callHelper, private CollectionHelper $collectionHelper)
     {
     }
 
@@ -49,7 +50,13 @@ final class CollectionFilterRejectDynamicReturnTypeExtension implements DynamicM
         MethodCall $methodCall,
         Scope $scope,
     ): Type|null {
-        $calledOnType = TypeCombinator::removeNull($scope->getType($methodCall->var));
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $calledOnType = TypeCombinator::removeNull($calledOnType);
         $classes      = $calledOnType->getObjectClassReflections();
 
         if ($classes === []) {

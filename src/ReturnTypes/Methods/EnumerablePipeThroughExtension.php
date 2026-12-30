@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\Array_;
@@ -17,7 +18,7 @@ use PHPStan\Type\Type;
 #[AutowiredService]
 final class EnumerablePipeThroughExtension implements DynamicMethodReturnTypeExtension
 {
-    public function __construct(private ClosureBodyHelper $closureBodyHelper)
+    public function __construct(private CallHelper $callHelper, private ClosureBodyHelper $closureBodyHelper)
     {
     }
 
@@ -40,7 +41,11 @@ final class EnumerablePipeThroughExtension implements DynamicMethodReturnTypeExt
             return null;
         }
 
-        $carry = $scope->getType($methodCall->var);
+        $carry = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($carry === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
 
         foreach ($callbacksArg->value->items as $item) {
             if ($item->unpack) {
