@@ -32,16 +32,20 @@ value type when its condition establishes a more specific type.
 ## List arrays
 
 `values()->all()` infers `list<TValue>`, and `keys()->all()` infers
-`list<TKey>`. For a `Collection<string, User>`:
+`list<TKey>`. `pluck()` without a key also numbers its results from zero, so
+`pluck()->all()` infers a list of the plucked type. For a
+`Collection<string, User>`:
 
 ```php
-$users->values()->all();  // list<User>
-$users->keys()->all();    // list<string>
+$users->values()->all();       // list<User>
+$users->keys()->all();         // list<string>
+$users->pluck('name')->all();  // list<string>
 ```
 
 This applies to eager, lazy, and Eloquent collections, including inherited
-custom collections. Plain `all()` keeps its original array keys. Overridden
-`keys()`, `values()`, or `all()` methods retain their declared array types
+custom collections. `pluck()->all()` works the same on query builders and
+relations. Plain `all()` keeps its original array keys. Overridden `keys()`,
+`values()`, `pluck()`, or `all()` methods retain their declared array types
 rather than being assumed to produce a list.
 
 ## pluck and keyBy
