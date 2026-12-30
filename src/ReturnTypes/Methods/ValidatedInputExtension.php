@@ -26,12 +26,10 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
 
-use function array_filter;
 use function array_map;
 use function array_values;
 use function count;
 use function in_array;
-use function strpbrk;
 
 #[AutowiredService]
 final class ValidatedInputExtension implements DynamicMethodReturnTypeExtension
@@ -59,7 +57,7 @@ final class ValidatedInputExtension implements DynamicMethodReturnTypeExtension
         $name  = $methodReflection->getName();
         $types = [];
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $calledOn) {
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $calledOn) {
             if (! $calledOn->hasMethod($name)->yes()) {
                 return null;
             }
@@ -123,16 +121,9 @@ final class ValidatedInputExtension implements DynamicMethodReturnTypeExtension
             return null;
         }
 
-        $types = [];
+        $types = array_map(fn ($k) => $this->validationHelper->pick($data, $k), $keyLists);
 
-        foreach ($keyLists as $keys) {
-            $types[] = $this->validationHelper->pick($data, array_values(array_filter(
-                $keys,
-                static fn ($k) => ! $data->hasOffsetValueType(new ConstantStringType($k))->no(),
-            )));
-        }
-
-        return TypeCombinator::union(...$types);
+        return in_array(null, $types, true) ? null : TypeCombinator::union(...$types);
     }
 
     /** @param array<Arg> $args */
@@ -226,11 +217,15 @@ final class ValidatedInputExtension implements DynamicMethodReturnTypeExtension
             foreach ($types as $type) {
                 $strings = $type->getConstantStrings();
 
-                if (count($strings) !== 1 || ! $type->isString()->yes() || strpbrk($strings[0]->getValue(), '.*') !== false) {
+                if (count($strings) !== 1 || ! $type->isString()->yes()) {
                     return null;
                 }
 
                 $keys[] = $strings[0]->getValue();
+            }
+
+            if ($this->validationHelper->hasNestedKey($keys)) {
+                return null;
             }
 
             $keyLists[] = $keys;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Parameters;
 
 use CalebDW\PhpstanLaravel\Reflection\SimpleParameterReflection;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;
@@ -23,6 +24,10 @@ use function array_map;
 #[AutowiredService]
 final class EnumerableReduceSpreadParameterExtension implements MethodParameterClosureTypeExtension
 {
+    public function __construct(private CallHelper $callHelper)
+    {
+    }
+
     public function isMethodSupported(MethodReflection $methodReflection, ParameterReflection $parameter): bool
     {
         return $methodReflection->getName() === 'reduceSpread'
@@ -31,6 +36,10 @@ final class EnumerableReduceSpreadParameterExtension implements MethodParameterC
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, ParameterReflection $parameter, Scope $scope): Type|null
     {
+        if ($this->callHelper->frameworkReceiver($methodCall, $scope) === null) {
+            return null;
+        }
+
         $slots = $this->slots($methodCall, $scope);
 
         if ($slots === null) {
@@ -53,7 +62,7 @@ final class EnumerableReduceSpreadParameterExtension implements MethodParameterC
             return null;
         }
 
-        $calledOnType = $scope->getType($methodCall->var);
+        $calledOnType = $this->callHelper->receiverType($methodCall, $scope);
 
         return [
             ...$initial,

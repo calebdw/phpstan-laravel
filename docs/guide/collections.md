@@ -24,6 +24,13 @@ class ItemCollection extends Collection
 }
 ```
 
+A collection class can also fix its value type, as in
+`Users extends Collection<int, User>`. An operation that fills it with other
+values, such as `$users->pluck('email')`, then gives the closest generic parent,
+`Collection<int, string>`, because `Users` would still promise users.
+
+A method that your collection overrides keeps its declared return type.
+
 Filtering preserves `TItem` inside the class and keeps the `static` return
 type. Outside the class, filtering `ItemCollection<SpecialItem>` returns
 `ItemCollection<SpecialItem>`. Callback-based filtering can still narrow the
@@ -93,8 +100,9 @@ columns differently in `pluck()` and `value()`.
 
 Literal qualification assumes the model's configured table. Custom
 `qualifyColumn()` overrides keep their declared return types. Visible chains
-that change the table or query, such as `from('users as u')`, remain `string`;
-table changes stored in variables are not tracked.
+that can change the table or query remain `string`: `from('users as u')`, a
+callback that receives the query, as in `tap()` or `when()`, and scopes or
+custom builder methods. Table changes stored in variables are not tracked.
 
 `qualifyColumns()` preserves the keys and optional entries of literal arrays.
 Already qualified columns stay unchanged. Arrays with unknown column names

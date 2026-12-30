@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +24,7 @@ use function in_array;
 #[AutowiredService]
 final class EloquentCollectionMapExtension implements DynamicMethodReturnTypeExtension
 {
-    public function __construct(private CollectionHelper $collectionHelper)
+    public function __construct(private CallHelper $callHelper, private CollectionHelper $collectionHelper)
     {
     }
 
@@ -44,7 +45,13 @@ final class EloquentCollectionMapExtension implements DynamicMethodReturnTypeExt
             return null;
         }
 
-        $receiver = TypeCombinator::intersect($scope->getType($methodCall->var), new ObjectType(EloquentCollection::class));
+        $receiver = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($receiver === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $receiver = TypeCombinator::intersect($receiver, new ObjectType(EloquentCollection::class));
         $base     = $this->collectionHelper->generic(
             Collection::class,
             $receiver->getTemplateType(Collection::class, 'TKey'),

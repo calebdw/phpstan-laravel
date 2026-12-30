@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use Illuminate\Database\Eloquent\Collection;
 use PhpParser\Node\Expr\MethodCall;
@@ -19,6 +20,7 @@ use PHPStan\Type\TypeCombinator;
 final class EloquentModelKeysExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ModelHelper $modelHelper,
         /** @var class-string */
         private string $class,
@@ -36,11 +38,16 @@ final class EloquentModelKeysExtension implements DynamicMethodReturnTypeExtensi
         return $methodReflection->getName() === 'modelKeys';
     }
 
-    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type
+    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType = $scope->getType($methodCall->var);
-        $modelType    = $calledOnType->getTemplateType($this->class, $this->templateType);
-        $keyType      = $this->modelHelper->getModelKeyType($modelType);
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $modelType = $calledOnType->getTemplateType($this->class, $this->templateType);
+        $keyType   = $this->modelHelper->getModelKeyType($modelType);
 
         if ($this->class !== Collection::class) {
             return TypeCombinator::intersect(

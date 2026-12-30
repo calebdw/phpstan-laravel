@@ -90,7 +90,7 @@ function test(
 
     assertType('Illuminate\Database\Eloquent\Collection<int<0, max>, array<int, int<0, max>>>', $collection->mapToDictionary(fn (User $u) => [$u->id => $u->id]));
     assertType("App\TransactionCollection<'foo', array<int, int>>", $customEloquentCollection->mapToDictionary(fn (Transaction $t) => ['foo'=> $t->id]));
-    assertType('App\UserCollection', $secondCustomEloquentCollection->mapToDictionary(fn (User $t) => ['foo'=> $t->id]));
+    assertType("Illuminate\Database\Eloquent\Collection<'foo', array<int, int<0, max>>>", $secondCustomEloquentCollection->mapToDictionary(fn (User $t) => ['foo'=> $t->id]));
     assertType("Illuminate\Support\Collection<'foo', array<int, int>>", $items->mapToDictionary(fn (int $v) => ['foo' => $v]));
 
     assertType('Illuminate\Support\Collection<int, string>', $customEloquentCollection->mapWithKeys(fn (Transaction $transaction): array => [$transaction->id => 'foo']));

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -20,6 +21,7 @@ use PHPStan\Type\Type;
 final class EnumerablePluckExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ColumnHelper $columnHelper,
         private CollectionHelper $collectionHelper,
     ) {
@@ -37,12 +39,17 @@ final class EnumerablePluckExtension implements DynamicMethodReturnTypeExtension
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType = $scope->getType($methodCall->var);
-        $valueArg     = $methodCall->getArg('value', 0);
-        $keyArg       = $methodCall->getArg('key', 1);
+        $valueArg = $methodCall->getArg('value', 0);
+        $keyArg   = $methodCall->getArg('key', 1);
 
         if ($valueArg === null) {
             return null;
+        }
+
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
         }
 
         $from  = $calledOnType->getTemplateType(Enumerable::class, 'TValue');

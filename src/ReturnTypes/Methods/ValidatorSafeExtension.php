@@ -11,10 +11,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
-use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
-use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
-use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
 
 use function count;
@@ -54,16 +51,6 @@ final class ValidatorSafeExtension implements DynamicMethodReturnTypeExtension
 
         $shape = $this->validationHelper->validatedShapeFromType($scope->getType($methodCall->var));
 
-        if ($shape !== null) {
-            return $this->validationHelper->pick($shape, $keys);
-        }
-
-        $builder = ConstantArrayTypeBuilder::createEmpty();
-
-        foreach ($keys as $key) {
-            $builder->setOffsetValueType(new ConstantStringType($key), new MixedType());
-        }
-
-        return $builder->getArray();
+        return $this->validationHelper->pick($shape, $keys);
     }
 }

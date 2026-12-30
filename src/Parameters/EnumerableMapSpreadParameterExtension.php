@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Parameters;
 
 use CalebDW\PhpstanLaravel\Reflection\SimpleParameterReflection;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\MethodCall;
@@ -23,7 +24,7 @@ use function in_array;
 #[AutowiredService]
 final class EnumerableMapSpreadParameterExtension implements MethodParameterClosureTypeExtension
 {
-    public function __construct(private ColumnHelper $columnHelper)
+    public function __construct(private CallHelper $callHelper, private ColumnHelper $columnHelper)
     {
     }
 
@@ -35,8 +36,13 @@ final class EnumerableMapSpreadParameterExtension implements MethodParameterClos
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, ParameterReflection $parameter, Scope $scope): Type|null
     {
-        $calledOnType = $scope->getType($methodCall->var);
-        $slots        = $this->columnHelper->spreadSlots(
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return null;
+        }
+
+        $slots = $this->columnHelper->spreadSlots(
             $calledOnType->getTemplateType(Enumerable::class, 'TValue'),
             $calledOnType->getTemplateType(Enumerable::class, 'TKey'),
         );

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use Illuminate\Database\Eloquent\Model;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
@@ -25,6 +26,10 @@ use function count;
 #[AutowiredService]
 final class ModelOnlyDynamicMethodReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
+    public function __construct(private CallHelper $callHelper)
+    {
+    }
+
     public function getClass(): string
     {
         return Model::class;
@@ -35,9 +40,15 @@ final class ModelOnlyDynamicMethodReturnTypeExtension implements DynamicMethodRe
         return $methodReflection->getName() === 'only';
     }
 
-    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type
+    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        return $this->getTypeForModel($methodCall, $scope->getType($methodCall->var), $scope);
+        $receiver = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($receiver === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        return $this->getTypeForModel($methodCall, $receiver, $scope);
     }
 
     public function getTypeForModel(MethodCall $methodCall, Type $model, Scope $scope): Type

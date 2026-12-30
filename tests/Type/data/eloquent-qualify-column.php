@@ -110,6 +110,16 @@ function additionalCases(CustomTableModel $custom, Builder $models, User $user, 
     assertType('string', User::query()->from('users as u')->qualifyColumn('name'));
     assertType('string', User::from('users as u')->qualifyColumn('name'));
     assertType('string', $user->setTable('other_users')->qualifyColumn('name'));
+
+    // A callback or a method of the application can do the same.
+    assertType('string', User::query()->tap(fn ($q) => $q->from('users as u'))->qualifyColumn('name'));
+    assertType('string', User::query()->when(true, fn ($q) => $q->from('users as u'))->qualifyColumn('name'));
+    assertType('string', User::query()->active()->qualifyColumn('name'));
+    assertType('string', User::active()->qualifyColumn('name'));
+    assertType("'users.name'", User::where('id', 1)->qualifyColumn('name'));
+    assertType("'posts.name'", Post::query()->qualifyColumn('name'));
+    assertType("'users.name'", User::query()->where(fn ($q) => $q->where('id', 1))->latest()->qualifyColumn('name'));
+    assertType("'accounts.name'", $user->accounts()->where('id', 1)->qualifyColumn('name'));
 }
 
 /**

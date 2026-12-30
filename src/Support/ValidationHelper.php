@@ -80,6 +80,7 @@ use function array_key_exists;
 use function array_map;
 use function array_pad;
 use function array_shift;
+use function collect;
 use function count;
 use function explode;
 use function implode;
@@ -90,6 +91,7 @@ use function is_string;
 use function rescue;
 use function str_contains;
 use function str_starts_with;
+use function strpbrk;
 use function strtolower;
 
 use const INF;
@@ -186,6 +188,14 @@ final class ValidationHelper
         return $this->shapes[$key] = TypeCombinator::union(...$shapes);
     }
 
+    /** The shape of every form request in the type, or null when the rules of one cannot be read. */
+    public function requestShape(Type $requests): Type|null
+    {
+        $shapes = array_map($this->validatedShape(...), $requests->getObjectClassReflections());
+
+        return $shapes === [] || in_array(null, $shapes, true) ? null : TypeCombinator::union(...$shapes);
+    }
+
     public function propertyType(ClassReflection $class, string $name): Type|null
     {
         $this->validatedShape($class);
@@ -211,18 +221,47 @@ final class ValidationHelper
         return $properties === [] ? null : new ObjectShapeType($properties, []);
     }
 
-    /** @param list<string> $keys */
-    public function pick(Type $shape, array $keys): Type
+    /**
+     * A key such as `author.name` or `tags.*` reaches into a value, and
+     * only() rebuilds the nesting around what it finds there.
+     *
+     * @param list<string> $keys
+     */
+    public function hasNestedKey(array $keys): bool
     {
+        return collect($keys)->contains(static fn ($k) => strpbrk($k, '.*') !== false);
+    }
+
+    /**
+     * What only() returns for these keys, or null when a nested key makes that unknown.
+     *
+     * @param list<string> $keys
+     */
+    public function pick(Type|null $shape, array $keys): Type|null
+    {
+        if ($this->hasNestedKey($keys)) {
+            return null;
+        }
+
         $builder = ConstantArrayTypeBuilder::createEmpty();
 
         foreach ($keys as $key) {
             $offset = new ConstantStringType($key);
-            $builder->setOffsetValueType(
-                $offset,
-                $shape->getOffsetValueType($offset),
-                ! $shape->hasOffsetValueType($offset)->yes(),
-            );
+
+            if ($shape === null) {
+                $builder->setOffsetValueType($offset, new MixedType());
+
+                continue;
+            }
+
+            $has = $shape->hasOffsetValueType($offset);
+
+            // only() leaves out a key that was not validated.
+            if ($has->no()) {
+                continue;
+            }
+
+            $builder->setOffsetValueType($offset, $shape->getOffsetValueType($offset), ! $has->yes());
         }
 
         return $builder->getArray();

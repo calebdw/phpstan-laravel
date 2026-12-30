@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\MethodCall;
@@ -18,7 +19,7 @@ use PHPStan\Type\TypeCombinator;
 #[AutowiredService]
 final class EnumerableValueExtension implements DynamicMethodReturnTypeExtension
 {
-    public function __construct(private ColumnHelper $columnHelper)
+    public function __construct(private CallHelper $callHelper, private ColumnHelper $columnHelper)
     {
     }
 
@@ -40,7 +41,13 @@ final class EnumerableValueExtension implements DynamicMethodReturnTypeExtension
             return null;
         }
 
-        $from = $scope->getType($methodCall->var)->getTemplateType(Enumerable::class, 'TValue');
+        $receiver = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($receiver === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $from = $receiver->getTemplateType(Enumerable::class, 'TValue');
         $type = $this->columnHelper->getTypeFromArg($from, $keyArg, $scope);
 
         if ($type === null) {
