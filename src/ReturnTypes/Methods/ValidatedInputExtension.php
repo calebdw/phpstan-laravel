@@ -59,7 +59,7 @@ final class ValidatedInputExtension implements DynamicMethodReturnTypeExtension
         $name  = $methodReflection->getName();
         $types = [];
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $calledOn) {
+        foreach (TypeUtils::flattenTypes(TypeCombinator::removeNull($scope->getType($methodCall->var))) as $calledOn) {
             if (! $calledOn->hasMethod($name)->yes()) {
                 return null;
             }

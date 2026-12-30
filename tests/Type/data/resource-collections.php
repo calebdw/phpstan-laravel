@@ -151,6 +151,11 @@ namespace ResourceCollections {
         }
     }
 
+    function nullsafe(?Department $department): void
+    {
+        assertType('Illuminate\Http\Resources\Json\ResourceCollection<(int|string), ResourceCollections\DepartmentResource>|null', $department?->newCollection()->toResourceCollection());
+    }
+
     /**
      * @param Collection<int, Department> $departments
      * @param Collection<string, Department> $keyed

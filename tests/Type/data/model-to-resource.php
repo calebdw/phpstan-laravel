@@ -103,6 +103,11 @@ namespace ModelToResource {
         }
     }
 
+    function nullsafe(?Department $model): void
+    {
+        assertType('ModelToResource\DepartmentResource|null', $model?->replicate()->toResource());
+    }
+
     /** @param class-string<JsonResource> $unknown
      *  @param class-string<DepartmentResource>|class-string<OtherResource> $resources
      */
