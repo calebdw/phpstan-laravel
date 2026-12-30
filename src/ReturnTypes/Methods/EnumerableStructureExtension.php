@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -29,7 +30,7 @@ final class EnumerableStructureExtension implements DynamicMethodReturnTypeExten
 {
     private const array METHODS = ['concat', 'pad', 'zip'];
 
-    public function __construct(private CollectionHelper $collectionHelper)
+    public function __construct(private CallHelper $callHelper, private CollectionHelper $collectionHelper)
     {
     }
 
@@ -45,7 +46,12 @@ final class EnumerableStructureExtension implements DynamicMethodReturnTypeExten
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType  = $scope->getType($methodCall->var);
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
         $calledOnTypes = $calledOnType instanceof UnionType ? $calledOnType->getTypes() : [$calledOnType];
         $results       = [];
 

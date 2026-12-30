@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\MethodCall;
@@ -26,7 +27,7 @@ final class EnumerableAggregateExtension implements DynamicMethodReturnTypeExten
 {
     private const array METHODS = ['sum', 'min', 'max', 'avg', 'average', 'median', 'mode'];
 
-    public function __construct(private ColumnHelper $columnHelper)
+    public function __construct(private CallHelper $callHelper, private ColumnHelper $columnHelper)
     {
     }
 
@@ -42,9 +43,15 @@ final class EnumerableAggregateExtension implements DynamicMethodReturnTypeExten
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
+        $receiver = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($receiver === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
         $callbackArg = $methodCall->getArg('callback', 0)
             ?? $methodCall->getArg('key', 0);
-        $from        = $scope->getType($methodCall->var)->getTemplateType(Enumerable::class, 'TValue');
+        $from        = $receiver->getTemplateType(Enumerable::class, 'TValue');
         $type        = $callbackArg === null
             ? $from
             : $this->columnHelper->getTypeFromArg($from, $callbackArg, $scope);

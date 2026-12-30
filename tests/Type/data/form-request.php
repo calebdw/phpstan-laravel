@@ -56,6 +56,81 @@ function safeOptionalKeys(FormRequest $request, StorePostRequest $post, array $k
     assertType('array{}|array{title: string}', $post->safe($keys));
 }
 
+/** only() leaves out a key without a rule, and rebuilds the nesting of a dotted one. */
+function safeKeys(FormRequest $request, StorePostRequest $post): void
+{
+    assertType('array{}', $post->safe(['other']));
+    assertType('array{title: string}', $post->safe(['title', 'other']));
+    assertType('array<string, mixed>', $post->safe(['author.name']));
+    assertType('array<string, mixed>', $request->safe(['author.name']));
+}
+
+/** The rules of one request say nothing about what the other validates. */
+function unreadableRules(StorePostRequest|UnreadableRequest $either): void
+{
+    assertType('array<string, mixed>', $either->validated());
+    assertType('mixed', $either->validated('title'));
+    assertType('Illuminate\Support\ValidatedInput', $either->safe());
+    assertType('array{title: mixed}', $either->safe(['title']));
+}
+
+class UnreadableRequest extends FormRequest
+{
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return $this->sharedRules();
+    }
+
+    /** @return array<string, mixed> */
+    private function sharedRules(): array
+    {
+        return ['zip' => 'required|string'];
+    }
+}
+
+function overridden(OverriddenRequest $request, OverriddenRequest|AuthorRequest $either): void
+{
+    assertType('array{name: string}|array{own: 1}', $either->validated());
+    assertType('array{name: string}|FormRequest\OverriddenInput', $either->safe(['name']));
+    assertType('array{own: 1}', $request->validated());
+    assertType('FormRequest\OverriddenInput', $request->safe());
+    assertType('FormRequest\OverriddenInput', $request->safe(['title']));
+}
+
+class OverriddenInput
+{
+}
+
+class AuthorRequest extends FormRequest
+{
+    /** @return array<string, string> */
+    public function rules(): array
+    {
+        return ['name' => 'required|string'];
+    }
+}
+
+class OverriddenRequest extends FormRequest
+{
+    /** @return array<string, string> */
+    public function rules(): array
+    {
+        return ['title' => 'required|string'];
+    }
+
+    /** @return array{own: 1} */
+    public function validated($key = null, $default = null): array
+    {
+        return ['own' => 1];
+    }
+
+    public function safe(?array $keys = null): OverriddenInput
+    {
+        return new OverriddenInput();
+    }
+}
+
 /** Narrows user() to a concrete model. */
 class AuthedRequest extends FormRequest
 {

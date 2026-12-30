@@ -60,7 +60,8 @@ $safe->collect('tags');          // Collection<int|string, string>
 ```
 
 A property that is not in `rules()` is reported as undefined. `only()` and
-`except()` with a dotted key or a key that is not constant return `array`.
+`except()` with a dotted key or a key that is not constant return `array`, and
+so does `safe()` with a dotted key.
 Magic property reads use the same dotted paths as `input()`, including
 `$safe->{'author.name'}`. A field named `input` is also readable from outside
 the object; accessible declared properties retain their own types.

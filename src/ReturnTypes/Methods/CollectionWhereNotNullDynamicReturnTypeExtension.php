@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\MethodCall;
@@ -25,7 +26,7 @@ use function in_array;
 #[AutowiredService]
 final class CollectionWhereNotNullDynamicReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
-    public function __construct(private CollectionHelper $collectionHelper)
+    public function __construct(private CallHelper $callHelper, private CollectionHelper $collectionHelper)
     {
     }
 
@@ -41,10 +42,10 @@ final class CollectionWhereNotNullDynamicReturnTypeExtension implements DynamicM
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $calledOnType = TypeCombinator::removeNull($scope->getType($methodCall->var));
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
 
-        if ($calledOnType->getObjectClassNames() === []) {
-            return null;
+        if ($calledOnType === null || $calledOnType->getObjectClassNames() === []) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
         }
 
         $keyType   = $methodReflection->getDeclaringClass()->getActiveTemplateTypeMap()->getType('TKey');

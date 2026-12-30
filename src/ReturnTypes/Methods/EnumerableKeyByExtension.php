@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
 use Illuminate\Support\Enumerable;
@@ -18,6 +19,7 @@ use PHPStan\Type\Type;
 final class EnumerableKeyByExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ColumnHelper $columnHelper,
         private CollectionHelper $collectionHelper,
     ) {
@@ -41,10 +43,10 @@ final class EnumerableKeyByExtension implements DynamicMethodReturnTypeExtension
             return null;
         }
 
-        $calledOnType = $scope->getType($methodCall->var);
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
 
-        if ($calledOnType->getObjectClassNames() === []) {
-            return null;
+        if ($calledOnType === null || $calledOnType->getObjectClassNames() === []) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
         }
 
         // Unlike pluck, keyBy only rewrites the keys, so the value type and

@@ -129,3 +129,14 @@ function testExpressionMethodName(FilesystemFactory $filesystem, bool $condition
     $method = 'connection';
     $facade::$method('missing');
 }
+
+abstract class Tenant
+{
+    public FilesystemFactory $filesystem;
+}
+
+function testNullsafeChain(?Tenant $tenant): void
+{
+    $tenant?->filesystem->disk('avatars');
+    $tenant?->filesystem->disk('local');
+}

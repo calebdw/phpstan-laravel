@@ -119,6 +119,28 @@ class Comment extends Model
     }
 }
 
+function either(int $count, bool $one, ?int $unknown): void
+{
+    $factory = $one ? User::factory() : User::factory($count);
+    $swapped = $one ? User::factory($count) : User::factory();
+    $other   = $one ? User::factory() : Post::factory();
+
+    assertType('App\User|Illuminate\Database\Eloquent\Collection<int, App\User>', $factory->create());
+    assertType('App\User|Illuminate\Database\Eloquent\Collection<int, App\User>', $swapped->create());
+    assertType('App\User|Illuminate\Database\Eloquent\Collection<int, App\User>', $factory->state([])->create());
+    assertType('App\User|Illuminate\Database\Eloquent\Collection<int, App\User>', $swapped->state([])->make());
+    assertType('Illuminate\Database\Eloquent\Collection<int, App\User>', $factory->count(3)->create());
+    assertType('App\Post|App\User', $other->create());
+
+    $reassigned = User::factory();
+
+    if ($one) {
+        $reassigned = $reassigned->count($count);
+    }
+
+    assertType('App\User|Illuminate\Database\Eloquent\Collection<int, App\User>', $reassigned->create());
+}
+
 /** @extends Factory<Comment> */
 class CommentFactory extends Factory
 {

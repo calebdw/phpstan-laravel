@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
@@ -19,6 +20,7 @@ use PHPStan\Type\Type;
 final class EnumerableMapSpreadExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private CollectionHelper $collectionHelper,
         private ColumnHelper $columnHelper,
         private ClosureBodyHelper $closureBodyHelper,
@@ -43,9 +45,14 @@ final class EnumerableMapSpreadExtension implements DynamicMethodReturnTypeExten
             return null;
         }
 
-        $calledOnType = $scope->getType($methodCall->var);
-        $keyType      = $calledOnType->getTemplateType(Enumerable::class, 'TKey');
-        $slots        = $this->columnHelper->spreadSlots(
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $keyType = $calledOnType->getTemplateType(Enumerable::class, 'TKey');
+        $slots   = $this->columnHelper->spreadSlots(
             $calledOnType->getTemplateType(Enumerable::class, 'TValue'),
             $keyType,
         );

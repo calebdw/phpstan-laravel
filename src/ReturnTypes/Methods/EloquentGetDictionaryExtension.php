@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ModelHelper;
 use Illuminate\Database\Eloquent\Collection;
 use PhpParser\Node\Expr\MethodCall;
@@ -17,7 +18,7 @@ use PHPStan\Type\Type;
 #[AutowiredService]
 final class EloquentGetDictionaryExtension implements DynamicMethodReturnTypeExtension
 {
-    public function __construct(private ModelHelper $modelHelper)
+    public function __construct(private CallHelper $callHelper, private ModelHelper $modelHelper)
     {
     }
 
@@ -31,12 +32,16 @@ final class EloquentGetDictionaryExtension implements DynamicMethodReturnTypeExt
         return $methodReflection->getName() === 'getDictionary';
     }
 
-    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type
+    public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
+        if ($this->callHelper->frameworkReceiver($methodCall, $scope) === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
         $itemsArg = $methodCall->getArg('items', 0);
 
         $modelType = $itemsArg === null
-            ? $scope->getType($methodCall->var)->getTemplateType(Collection::class, 'TModel')
+            ? $this->callHelper->receiverType($methodCall, $scope)->getTemplateType(Collection::class, 'TModel')
             : $scope->getType($itemsArg->value)->getIterableValueType();
 
         return new ArrayType($this->modelHelper->getModelKeyType($modelType), $modelType);

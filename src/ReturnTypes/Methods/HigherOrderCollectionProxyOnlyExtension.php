@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\HigherOrderCollectionProxyHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
 use Illuminate\Support\HigherOrderCollectionProxy;
@@ -18,6 +19,7 @@ use PHPStan\Type\Type;
 final class HigherOrderCollectionProxyOnlyExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ModelOnlyDynamicMethodReturnTypeExtension $modelOnlyExtension,
         private HigherOrderCollectionProxyHelper $higherOrderCollectionProxyHelper,
         private TypeHelper $typeHelper,
@@ -36,14 +38,14 @@ final class HigherOrderCollectionProxyOnlyExtension implements DynamicMethodRetu
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $proxyType      = $scope->getType($methodCall->var);
+        $proxyType      = $this->callHelper->receiverType($methodCall, $scope);
         $methodType     = $proxyType->getTemplateType(HigherOrderCollectionProxy::class, 'TMethod');
         $valueType      = $proxyType->getTemplateType(HigherOrderCollectionProxy::class, 'TValue');
         $collectionType = $proxyType->getTemplateType(HigherOrderCollectionProxy::class, 'TCollection');
 
         $methods = $this->typeHelper->constantStrings($methodType);
 
-        if ($methods === [] || $valueType->canCallMethods()->no()) {
+        if ($methods === [] || $valueType->canCallMethods()->no() || ! $this->callHelper->isFrameworkMethod($valueType, 'only')) {
             return null;
         }
 

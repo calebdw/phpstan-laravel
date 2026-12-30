@@ -50,6 +50,14 @@ class UndefinedCommandInputRuleTest extends RuleTestCase
         ]);
     }
 
+    public function testNullsafeChain(): void
+    {
+        $this->analyse([__DIR__ . '/data/nullsafe-command-input.php'], [
+            ['Command "foo" does not have argument "foobar".', 17],
+            ['Command "foo" does not have option "foobar".', 18],
+        ]);
+    }
+
     /** @return string[] */
     public static function getAdditionalConfigFiles(): array
     {

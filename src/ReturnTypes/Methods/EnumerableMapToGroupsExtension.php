@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use CalebDW\PhpstanLaravel\Support\ColumnHelper;
@@ -27,6 +28,7 @@ use function in_array;
 final class EnumerableMapToGroupsExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ColumnHelper $columnHelper,
         private CollectionHelper $collectionHelper,
         private ClosureBodyHelper $closureBodyHelper,
@@ -51,9 +53,14 @@ final class EnumerableMapToGroupsExtension implements DynamicMethodReturnTypeExt
             return null;
         }
 
-        $calledOnType = $scope->getType($methodCall->var);
-        $from         = $calledOnType->getTemplateType(Enumerable::class, 'TValue');
-        $pairType     = $this->closureBodyHelper->returnTypeFromCallable($callbackArg->value, [$from], $scope);
+        $calledOnType = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($calledOnType === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $from     = $calledOnType->getTemplateType(Enumerable::class, 'TValue');
+        $pairType = $this->closureBodyHelper->returnTypeFromCallable($callbackArg->value, [$from], $scope);
 
         if ($pairType === null || $pairType->isArray()->no()) {
             return null;

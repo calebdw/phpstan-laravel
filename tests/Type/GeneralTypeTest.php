@@ -56,6 +56,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-duplicates.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-flatten.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-filter.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/collection-fixed-value-type.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-subclass-templates.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-generic-static-methods.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-helper.php');
@@ -68,6 +69,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-pipe-through.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-reduce-spread.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-only-except.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/collection-overrides.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-of-type.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-intersection-types.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/collection-make-static.php');
@@ -155,6 +157,7 @@ class GeneralTypeTest extends TypeInferenceTestCase
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-scope-attribute.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model-scopes.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/model.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/data/nullsafe-chain.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/optional-helper.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/paginator-extension.php');
         yield from self::gatherAssertTypes(__DIR__ . '/data/phpredis-queues.php');

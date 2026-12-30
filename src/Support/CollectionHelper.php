@@ -39,6 +39,7 @@ use function array_key_exists;
 use function array_map;
 use function array_unique;
 use function array_values;
+use function collect;
 use function count;
 use function in_array;
 use function version_compare;
@@ -159,6 +160,12 @@ final class CollectionHelper
         $className = $reflection->getName();
 
         if (! $reflection->isGeneric()) {
+            $parent = $this->genericParent($reflection);
+
+            if ($parent !== null && ! $this->holds($reflection, $valueType)) {
+                return $this->genericFor($parent, $keyType, $valueType, $parent->getActiveTemplateTypeMap()->getTypes());
+            }
+
             return $static === null ? new ObjectType($className) : new StaticType($reflection);
         }
 
@@ -176,6 +183,24 @@ final class CollectionHelper
         return $static === null
             ? new GenericObjectType($className, $types)
             : new GenericStaticType($reflection, $types, $static->getSubtractedType(), []);
+    }
+
+    private function genericParent(ClassReflection $reflection): ClassReflection|null
+    {
+        return collect($reflection->getParents())->first(static fn ($p) => $p->isGeneric());
+    }
+
+    /**
+     * Whether the class can describe a collection of these values.
+     *
+     * Users extends Collection<int, User> stays the class at runtime when
+     * pluck() fills it with strings, but its type would still promise users.
+     */
+    private function holds(ClassReflection $reflection, Type $valueType): bool
+    {
+        $own = $reflection->getAncestorWithClassName(Enumerable::class)?->getActiveTemplateTypeMap()->getType('TValue');
+
+        return $own === null || $own->isSuperTypeOf($valueType)->yes();
     }
 
     /** @return array<string, Type> */

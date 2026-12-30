@@ -40,6 +40,7 @@ Logic that more than one extension needs lives in `src/Support/`. Use it.
 
 | Helper | Use it for |
 | --- | --- |
+| `CallHelper` | `receiverType()` instead of `$scope->getType($call->var)`; `frameworkReceiver()`, null for an override |
 | `ColumnHelper` | Column / callback / dotted path / `mapSpread` slots |
 | `CollectionHelper` | `generic()`, `toBase()`, `flattenValue()`, `dottedLeaves()` |
 | `TypeHelper` | `isCalledOn`, constant strings, hasMethod/hasProperty |

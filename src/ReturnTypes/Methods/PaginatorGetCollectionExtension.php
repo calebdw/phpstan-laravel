@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\CollectionHelper;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
@@ -16,6 +17,7 @@ final class PaginatorGetCollectionExtension implements DynamicMethodReturnTypeEx
 {
     /** @param class-string $class */
     public function __construct(
+        private CallHelper $callHelper,
         private CollectionHelper $collectionHelper,
         private string $class,
     ) {
@@ -33,7 +35,12 @@ final class PaginatorGetCollectionExtension implements DynamicMethodReturnTypeEx
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $paginator = $scope->getType($methodCall->var);
+        $paginator = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($paginator === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
         $valueType = $paginator->getTemplateType($this->class, 'TValue');
 
         return $valueType instanceof ErrorType

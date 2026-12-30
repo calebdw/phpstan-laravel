@@ -24,6 +24,7 @@ class NoUnnecessaryEnumerableToArrayCallsRuleTest extends RuleTestCase
 
         $this->analyse([__DIR__ . '/data/unnecessary-enumerable-toArray-calls.php'], [
             [$message, 27],
+            [$message, 44],
         ]);
     }
 

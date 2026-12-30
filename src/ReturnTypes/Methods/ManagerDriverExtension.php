@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ManagerHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
 use Illuminate\Support\Manager;
@@ -19,6 +20,7 @@ use PHPStan\Type\TypeCombinator;
 final class ManagerDriverExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ManagerHelper $managerHelper,
         private TypeHelper $typeHelper,
     ) {
@@ -36,7 +38,7 @@ final class ManagerDriverExtension implements DynamicMethodReturnTypeExtension
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $managers = $scope->getType($methodCall->var)->getObjectClassReflections();
+        $managers = $this->callHelper->receiverType($methodCall, $scope)->getObjectClassReflections();
         $drivers  = $this->getRequestedDrivers($methodCall, $scope);
 
         if ($managers === [] || $drivers === null) {

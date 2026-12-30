@@ -16,6 +16,7 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
@@ -156,7 +157,7 @@ final class NoUnnecessaryCollectionCallRule implements Rule
             return [];
         }
 
-        if (! $this->isCalledOnCollection($node->var, $scope)) {
+        if (! $this->isCalledOnCollection($node, $scope)) {
             // Method was not called on a collection, so no errors.
             return [];
         }
@@ -215,7 +216,7 @@ final class NoUnnecessaryCollectionCallRule implements Rule
     /**
      * Determines whether the first argument is a string and references a database column.
      */
-    protected function firstArgIsDatabaseColumn(StaticCall|MethodCall $node, Scope $scope): bool
+    protected function firstArgIsDatabaseColumn(MethodCall|NullsafeMethodCall|StaticCall $node, Scope $scope): bool
     {
         $args = $this->callHelper->arguments($node, $scope) ?? [];
         if (count($args) === 0 || ! ($args[0]->value instanceof String_)) {
@@ -234,12 +235,12 @@ final class NoUnnecessaryCollectionCallRule implements Rule
             return $this->propertyExtension->hasProperty($modelReflection, $firstArg->value);
         }
 
-        $iterableType = $scope->getType($node->var)->getIterableValueType();
+        $iterableType = $this->callHelper->receiverType($node, $scope)->getIterableValueType();
 
         if ((new ObjectType(stdClass::class))->isSuperTypeOf($iterableType)->yes()) {
             $previousCall = $node->var;
-            if ($previousCall instanceof MethodCall) {
-                $queryBuilderType = $scope->getType($previousCall->var);
+            if ($previousCall instanceof MethodCall || $previousCall instanceof NullsafeMethodCall) {
+                $queryBuilderType = $this->callHelper->receiverType($previousCall, $scope);
                 if ((new ObjectType(QueryBuilder::class))->isSuperTypeOf($queryBuilderType)->yes()) {
                     // We encountered a DB query such as DB::table(..)->get()->max('id')
                     // We assume max('id') could have been retrieved without calling get().
@@ -271,12 +272,12 @@ final class NoUnnecessaryCollectionCallRule implements Rule
     /**
      * Returns whether the method call is a call on a builder instance.
      *
-     * @phpstan-assert-if-true MethodCall|StaticCall $call
+     * @phpstan-assert-if-true MethodCall|NullsafeMethodCall|StaticCall $call
      */
     protected function callIsQuery(Expr $call, Scope $scope): bool
     {
-        if ($call instanceof MethodCall) {
-            $calledOn = $scope->getType($call->var);
+        if ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
+            $calledOn = $this->callHelper->receiverType($call, $scope);
 
             return $this->isBuilder($calledOn);
         }
@@ -324,9 +325,9 @@ final class NoUnnecessaryCollectionCallRule implements Rule
     /**
      * Returns whether the Expr was not called on a Collection instance.
      */
-    protected function isCalledOnCollection(Expr $expr, Scope $scope): bool
+    protected function isCalledOnCollection(MethodCall $call, Scope $scope): bool
     {
-        $calledOnType = $scope->getType($expr);
+        $calledOnType = $this->callHelper->receiverType($call, $scope);
 
         return (new ObjectType(Collection::class))->isSuperTypeOf($calledOnType)->yes();
     }

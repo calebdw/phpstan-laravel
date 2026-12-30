@@ -111,3 +111,42 @@ function overrides(CustomKeys $keys, CustomValues $values, CustomKeysResult $all
     assertType('array<string, string>', $other->keys()->all());
     assertType('array<int|string, int|string>', $union->keys()->all());
 }
+
+class Holder
+{
+    /** @param Collection<string, User> $users */
+    public function __construct(public Collection $users)
+    {
+    }
+}
+
+/**
+ * @param Collection<string, int>|null $collection
+ * @param LazyCollection<int, User>|null $lazy
+ * @param EloquentCollection<int, User>|null $models
+ * @param Collection<string, int>|LazyCollection<int, User>|null $union
+ */
+function nullsafe(
+    ?Holder $holder,
+    ?Collection $collection,
+    ?LazyCollection $lazy,
+    ?EloquentCollection $models,
+    Collection|LazyCollection|null $union,
+    ?CustomKeys $keys,
+    ?CustomKeysResult $all,
+): void {
+    assertType('list<App\User>|null', $holder?->users->values()->all());
+    assertType('list<string>|null', $holder?->users->keys()->all());
+    assertType('list<string>|null', $holder?->users->map(fn ($u) => $u->email)->values()->all());
+    assertType('list<App\User>', $holder?->users->values()->all() ?? []);
+
+    assertType('list<int>|null', $collection?->values()->all());
+    assertType('list<string>|null', $collection?->keys()->all());
+    assertType('list<int>|null', $collection?->values()?->all());
+    assertType('list<App\User>|null', $lazy?->values()->all());
+    assertType('list<int>|null', $models?->keys()->all());
+    assertType('list<App\User|int>|null', $union?->values()->all());
+
+    assertType('array<string, string>|null', $keys?->keys()->all());
+    assertType('array<string, string>|null', $all?->keys()->all());
+}

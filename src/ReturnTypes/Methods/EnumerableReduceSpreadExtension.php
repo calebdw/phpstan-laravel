@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
 use CalebDW\PhpstanLaravel\Parameters\EnumerableReduceSpreadParameterExtension;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ClosureBodyHelper;
 use Illuminate\Support\Enumerable;
 use PhpParser\Node\Expr\MethodCall;
@@ -22,6 +23,7 @@ use PHPStan\Type\TypeCombinator;
 final class EnumerableReduceSpreadExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ClosureBodyHelper $closureBodyHelper,
         private EnumerableReduceSpreadParameterExtension $spreadParameters,
     ) {
@@ -39,6 +41,10 @@ final class EnumerableReduceSpreadExtension implements DynamicMethodReturnTypeEx
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
+        if ($this->callHelper->frameworkReceiver($methodCall, $scope) === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
         $callbackArg = $methodCall->getArg('callback', 0);
         $initial     = $this->spreadParameters->initialTypes($methodCall, $scope);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\TypeHelper;
 use CalebDW\PhpstanLaravel\Support\ValidationHelper;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,20 +13,20 @@ use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\MethodReflection;
-use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
-use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Generic\GenericObjectType;
-use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
+use function array_map;
 use function count;
+use function in_array;
 
 #[AutowiredService]
 final class FormRequestSafeDynamicMethodReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
     public function __construct(
+        private CallHelper $callHelper,
         private ValidationHelper $validationHelper,
         private TypeHelper $typeHelper,
     ) {
@@ -43,7 +44,13 @@ final class FormRequestSafeDynamicMethodReturnTypeExtension implements DynamicMe
 
     public function getTypeFromMethodCall(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
     {
-        $shape = $this->shape($scope->getType($methodCall->var));
+        $receiver = $this->callHelper->frameworkReceiver($methodCall, $scope);
+
+        if ($receiver === null) {
+            return $this->callHelper->returnTypePerReceiver($methodCall, $scope);
+        }
+
+        $shape = $this->validationHelper->requestShape($receiver);
         $args  = $methodCall->getArgs();
 
         if (count($args) === 0) {
@@ -56,45 +63,8 @@ final class FormRequestSafeDynamicMethodReturnTypeExtension implements DynamicMe
             return null;
         }
 
-        $types = [];
+        $types = array_map(fn ($k) => $this->validationHelper->pick($shape, $k), $keyLists);
 
-        foreach ($keyLists as $keys) {
-            $types[] = $this->pick($shape, $keys);
-        }
-
-        return TypeCombinator::union(...$types);
-    }
-
-    /** @param list<string> $keys */
-    private function pick(Type|null $shape, array $keys): Type
-    {
-        if ($shape !== null) {
-            return $this->validationHelper->pick($shape, $keys);
-        }
-
-        $builder = ConstantArrayTypeBuilder::createEmpty();
-
-        foreach ($keys as $key) {
-            $builder->setOffsetValueType(new ConstantStringType($key), new MixedType());
-        }
-
-        return $builder->getArray();
-    }
-
-    private function shape(Type $calledOn): Type|null
-    {
-        $shapes = [];
-
-        foreach ($calledOn->getObjectClassReflections() as $class) {
-            $shape = $this->validationHelper->validatedShape($class);
-
-            if ($shape === null) {
-                continue;
-            }
-
-            $shapes[] = $shape;
-        }
-
-        return $shapes === [] ? null : TypeCombinator::union(...$shapes);
+        return in_array(null, $types, true) ? null : TypeCombinator::union(...$types);
     }
 }

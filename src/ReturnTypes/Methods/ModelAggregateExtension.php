@@ -6,6 +6,7 @@ namespace CalebDW\PhpstanLaravel\ReturnTypes\Methods;
 
 use CalebDW\PhpstanLaravel\Reflection\EloquentBuilderMethodReflection;
 use CalebDW\PhpstanLaravel\Support\BuilderHelper;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ModelPropertyHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -35,6 +36,7 @@ final class ModelAggregateExtension implements DynamicMethodReturnTypeExtension
 {
     /** @param class-string $class */
     public function __construct(
+        private CallHelper $callHelper,
         private ModelPropertyHelper $modelPropertyHelper,
         private BuilderHelper $builderHelper,
         private TypeStringResolver $stringResolver,
@@ -64,7 +66,7 @@ final class ModelAggregateExtension implements DynamicMethodReturnTypeExtension
         $types                 = [];
         $supported             = false;
 
-        foreach (TypeUtils::flattenTypes($scope->getType($methodCall->var)) as $receiver) {
+        foreach (TypeUtils::flattenTypes($this->callHelper->receiverType($methodCall, $scope)) as $receiver) {
             if (! $receiver->hasMethod($methodReflection->getName())->yes()) {
                 return null;
             }

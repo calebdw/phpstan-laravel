@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalebDW\PhpstanLaravel\Parameters;
 
 use CalebDW\PhpstanLaravel\Reflection\SimpleParameterReflection;
+use CalebDW\PhpstanLaravel\Support\CallHelper;
 use CalebDW\PhpstanLaravel\Support\ResourceHelper;
 use Illuminate\Http\Resources\Json\JsonResource;
 use PhpParser\Node\Expr\MethodCall;
@@ -22,7 +23,7 @@ use function in_array;
 #[AutowiredService]
 final class ResourceConditionalParameterExtension implements MethodParameterClosureTypeExtension
 {
-    public function __construct(private ResourceHelper $resourceHelper)
+    public function __construct(private CallHelper $callHelper, private ResourceHelper $resourceHelper)
     {
     }
 
@@ -45,7 +46,7 @@ final class ResourceConditionalParameterExtension implements MethodParameterClos
         $column    = $method === 'whenAggregated' ? $methodCall->getArg('column', 1) : null;
         $aggregate = $method === 'whenAggregated' ? $methodCall->getArg('aggregate', 2) : null;
         $value     = $this->resourceHelper->conditionalValue(
-            $scope->getType($methodCall->var),
+            $this->callHelper->receiverType($methodCall, $scope),
             $method,
             $scope->getType($relationship->value),
             $scope,

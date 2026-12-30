@@ -8,7 +8,6 @@ use CalebDW\PhpstanLaravel\Reflection\ModelPropertyReflection;
 use CalebDW\PhpstanLaravel\Support\ValidatedInputHelper;
 use Illuminate\Support\ValidatedInput;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
@@ -50,12 +49,13 @@ final class ValidatedInputPropertyExtension implements PropertiesClassReflection
 
     public function getType(Expr $expr, Scope $scope): Type|null
     {
-        if (! $expr instanceof PropertyFetch && ! $expr instanceof NullsafePropertyFetch) {
+        // PHPStan reads a nullsafe fetch as a plain one and adds the null itself.
+        if (! $expr instanceof PropertyFetch) {
             return null;
         }
 
         $calledOn = $scope->getType($expr->var);
-        $receiver = $expr instanceof NullsafePropertyFetch ? TypeCombinator::removeNull($calledOn) : $calledOn;
+        $receiver = TypeCombinator::removeNull($calledOn);
 
         if (! $receiver->isObject()->yes() || ! $this->validatedInputType->isSuperTypeOf($receiver)->yes()) {
             return null;
@@ -107,7 +107,7 @@ final class ValidatedInputPropertyExtension implements PropertiesClassReflection
 
         $type = TypeCombinator::union(...$types);
 
-        return $expr instanceof NullsafePropertyFetch && ! $calledOn->isNull()->no()
+        return ! $calledOn->isNull()->no()
             ? TypeCombinator::addNull($type)
             : $type;
     }
