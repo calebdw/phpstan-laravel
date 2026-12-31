@@ -8,7 +8,12 @@ auth('web')->logout();
 ```
 
 The extension resolves named guards from your application, including custom
-guards registered with `Auth::extend()`.
+guards registered with `Auth::extend()`. An enum case names a guard the same
+way Laravel reads it: by its backing value, or by its name for a pure enum.
+
+```php
+Auth::guard(Guard::Web)->login($user);
+```
 
 ## Unnamed guards
 
