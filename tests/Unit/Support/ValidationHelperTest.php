@@ -61,6 +61,7 @@ class ValidationHelperTest extends PHPStanTestCase
             self::getContainer()->getByType(CallHelper::class),
             self::getContainer()->getByType(ContainerHelper::class),
             self::getContainer()->getByType(ScopeFactory::class),
+            self::getContainer(),
         );
 
         return $helper
