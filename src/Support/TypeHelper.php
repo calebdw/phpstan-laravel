@@ -8,6 +8,7 @@ use Closure;
 use PHPStan\Analyser\Scope;
 use PHPStan\DependencyInjection\AutowiredService;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -100,6 +101,24 @@ final class TypeHelper
             ->map($this->constantStrings(...))
             ->values()
             ->all();
+    }
+
+    /** What `enum_value()` hands back: the backing value, or the name of a pure enum case. */
+    public function enumValue(Type $type): Type
+    {
+        return TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
+            if (! $type->isEnum()->yes()) {
+                return $traverse($type);
+            }
+
+            $values = [];
+
+            foreach ($type->getEnumCases() as $case) {
+                $values[] = $case->getBackingValueType() ?? new ConstantStringType($case->getEnumCaseName());
+            }
+
+            return $values === [] ? $type : TypeCombinator::union(...$values);
+        });
     }
 
     /**

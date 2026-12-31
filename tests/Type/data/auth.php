@@ -87,3 +87,30 @@ function testDynamicGuard(string $guard): void
     assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', auth($guard));
     assertType('App\Admin|App\User|null', Auth::guard($guard)->user());
 }
+
+enum GuardName: string
+{
+    case Web = 'web';
+    case Api = 'api';
+}
+
+enum PureGuardName
+{
+    case admin;
+    case custom;
+}
+
+function testEnumGuard(User $user, GuardName $guard, GuardName|null $nullableGuard): void
+{
+    assertType(SessionGuard::class, Auth::guard(GuardName::Web));
+    assertType(TokenGuard::class, auth(GuardName::Api));
+    assertType(SessionGuard::class, auth()->guard(GuardName::Web));
+    assertType(SessionGuard::class, Auth::guard(PureGuardName::admin));
+    assertType(CustomGuard::class, Auth::guard(PureGuardName::custom));
+    assertType('Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', Auth::guard($guard));
+    assertType('App\CustomGuard|Illuminate\Auth\SessionGuard|Illuminate\Auth\TokenGuard', Auth::guard($nullableGuard));
+
+    assertType('null', auth()->guard(GuardName::Web)->login($user));
+    assertType('App\User|null', Auth::guard(GuardName::Web)->user());
+    assertType('App\Admin', Auth::guard(PureGuardName::admin)->authenticate());
+}

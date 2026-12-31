@@ -62,7 +62,7 @@ final class AuthHelper
 
     public function getGuardTypeFromType(Type $type): Type
     {
-        $guards = $this->typeHelper->constantStrings($type);
+        $guards = $this->typeHelper->constantStrings($this->typeHelper->enumValue($type));
 
         if ($guards === []) {
             return $this->getGuardType();
@@ -102,7 +102,7 @@ final class AuthHelper
         }
 
         $type   = $scope->getType($arg->value);
-        $guards = $this->typeHelper->constantStrings($type);
+        $guards = $this->typeHelper->constantStrings($this->typeHelper->enumValue($type));
 
         if ($guards === [] || ! $type->isNull()->no()) {
             return null;
