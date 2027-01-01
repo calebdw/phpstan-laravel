@@ -207,6 +207,14 @@ User::when($condition, function ($query): void {
 
 A callback that returns nothing or `null` gives only the object.
 
+On a relation, the object is the relation, because `Relation::__call()` returns
+the relation whenever the query returns itself:
+
+```php
+$user->accounts()->when($condition, fn ($query) => $query->count());
+// HasMany<App\Account, App\User>|int<0, max>
+```
+
 **Eager-load arrays are typed per key.** Each closure in a builder `with()`
 array receives the relation its key names, so a narrowed parameter is checked
 against it:

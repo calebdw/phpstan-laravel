@@ -69,17 +69,13 @@ final class RelationCollectionExtension implements DynamicMethodReturnTypeExtens
         if (
             in_array($methodReflection->getName(), ['when', 'unless'], true)
             && ! $methodReflection->getDeclaringClass()->is(Relation::class)
-            && (new ObjectType(Builder::class))->isSuperTypeOf($returnType)->yes()
         ) {
-            $callback = $methodCall->getArg('callback', 1)?->value;
-            $default  = $methodCall->getArg('default', 2)?->value;
-            $builder  = $methodReflection->getDeclaringClass()->getObjectType();
+            $conditionableType = $this->conditionableType($methodReflection, $methodCall, $scope);
 
-            if (
-                $callback !== null && $this->returnsReceiver($callback, $builder, $scope)
-                && ($default === null || $this->returnsReceiver($default, $builder, $scope))
-            ) {
-                return TypeCombinator::intersect($scope->getType($methodCall->var), new ObjectType(Relation::class));
+            if ($conditionableType !== null) {
+                return in_array(Collection::class, $conditionableType->getReferencedClasses(), true)
+                    ? $this->collectionHelper->replaceCollectionsInType($conditionableType)
+                    : $conditionableType;
             }
         }
 
@@ -88,6 +84,48 @@ final class RelationCollectionExtension implements DynamicMethodReturnTypeExtens
         }
 
         return $this->collectionHelper->replaceCollectionsInType($returnType);
+    }
+
+    /**
+     * A relation forwards when() and unless() to its query, and Relation::__call() hands back
+     * the relation whenever the query returns itself. That is the case when the condition does
+     * not pass, and when a callback returns nothing, null or the query it received.
+     */
+    private function conditionableType(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): Type|null
+    {
+        $callback = $methodCall->getArg('callback', 1)?->value;
+
+        if ($callback === null) {
+            return null;
+        }
+
+        $builder  = $methodReflection->getDeclaringClass()->getObjectType();
+        $relation = TypeCombinator::intersect($scope->getType($methodCall->var), new ObjectType(Relation::class));
+        $types    = [$relation];
+
+        foreach ([$callback, $methodCall->getArg('default', 2)?->value] as $closure) {
+            if ($closure === null || $this->returnsReceiver($closure, $builder, $scope)) {
+                continue;
+            }
+
+            $closureType = $scope->getType($closure);
+
+            if (! $closureType->isCallable()->yes()) {
+                return null;
+            }
+
+            foreach ($closureType->getCallableParametersAcceptors($scope) as $acceptor) {
+                $returnType = $acceptor->getReturnType();
+
+                if ($returnType->isVoid()->yes()) {
+                    continue;
+                }
+
+                $types[] = TypeCombinator::removeNull($returnType);
+            }
+        }
+
+        return TypeCombinator::union(...$types);
     }
 
     private function returnsReceiver(Expr $callback, Type $builder, Scope $scope): bool

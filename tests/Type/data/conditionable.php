@@ -64,10 +64,21 @@ function relationReturns(User $user, bool $condition): void
 {
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->when($condition, fn ($q) => $q->where('active', 1)));
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->unless($condition, fn ($q) => $q->where('active', 1)));
-    assertType('Illuminate\Database\Eloquent\Builder<App\Account>|int<0, max>', $user->accounts()->when($condition, fn ($q) => $q->count()));
-    assertType('Illuminate\Database\Eloquent\Builder<App\Account>|int<0, max>', $user->accounts()->unless($condition, fn ($q) => $q->count()));
-    assertType('Illuminate\Database\Eloquent\Builder<App\Account>|Illuminate\Database\Eloquent\Builder<App\User>', $user->accounts()->when($condition, fn ($q) => User::query()));
-    assertType('Illuminate\Database\Eloquent\Builder<App\Account>', $user->accounts()->when($condition, fn ($q) => \App\Account::query()));
+    assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>|int<0, max>', $user->accounts()->when($condition, fn ($q) => $q->count()));
+    assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>|int<0, max>', $user->accounts()->unless($condition, fn ($q) => $q->count()));
+    assertType('Illuminate\Database\Eloquent\Builder<App\User>|Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->when($condition, fn ($q) => User::query()));
+    assertType('Illuminate\Database\Eloquent\Builder<App\Account>|Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->when($condition, fn ($q) => \App\Account::query()));
+    assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->when($condition, function ($q): void {
+        $q->where('active', 1);
+    }));
+    assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->unless($condition, function ($q): void {
+        $q->where('active', 1);
+    }));
+    assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->when($condition, fn ($q) => null));
+    assertType("Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Post, App\User, Illuminate\Database\Eloquent\Relations\Pivot, 'pivot'>", $user->posts()->when($condition, function ($q): void {
+        $q->where('active', 1);
+    }));
+    assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>|int<0, max>', $user->accounts()->when($condition, fn ($q) => $q, fn ($q) => $q->count()));
     assertType('Illuminate\Database\Eloquent\Relations\HasMany<App\Account, App\User>', $user->accounts()->tap(fn ($q) => $q->where('active', 1)));
 }
 
