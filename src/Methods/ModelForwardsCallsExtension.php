@@ -161,7 +161,11 @@ final class ModelForwardsCallsExtension implements MethodsClassReflectionExtensi
     private function transformStaticType(Type $type, ObjectType $builder): Type
     {
         return TypeTraverser::map($type, function (Type $type, callable $traverse) use ($builder): Type {
-            if ($type instanceof StaticType && $this->builderType->isSuperTypeOf($type)->yes()) {
+            // A method from a trait on the builder, such as when(), names the trait here.
+            if (
+                $type instanceof StaticType
+                && ($type->getClassReflection()->isTrait() || $this->builderType->isSuperTypeOf($type)->yes())
+            ) {
                 return $builder;
             }
 
